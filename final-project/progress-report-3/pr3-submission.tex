@@ -355,15 +355,23 @@ which ranges from 0 (no shared terms) to 1 (identical term sets). BERTopic's out
     \item \textbf{Exploratory split} Held-out-reference $c_v$ is 0.6130 for LDA and 0.6337 for BERTopic. LDA's held-out perplexity is 6,922.24. BERTopic leaves 30.97\% of held-out articles unassigned, compared with 23.37\% in training. \done
 \end{itemize}
 
+\subsection{Topic Structure}
+
+\input{tables/lda_table.tex}
+
+Table~\ref{tab:lda-topics} lists the 40 LDA topics, ordered by the number of articles for which each is the dominating topic. Because LDA assigns every article a topic, there are no outliers, unlike BERTopic, so the counts sum to all 7,332 articles. Additionally, the article-count distribution is fairly even. The largest (topic 0: \textit{driving, driver, road}) holds 9.3\% of articles, and the smallest holds 0.3\%. The largest topics cover general driving and safety, sensing hardware, the Uber/Waymo litigation, and Uber's testing and crash. Dominant-topic counts and average topic shares differ because most articles are mixtures. 
+
+\input{tables/BERT_table.tex}
+
+Table~\ref{tab:BERTopics} lists the 70 BERTopic topics. BERTopic leaves 1,323 articles (18.0\%) unassigned, which is larger in count than any single topic. The largest assigned topics are Tesla (7.3\%), Waymo (6.0\%), and the Uber/Waymo litigation (4.6\%). BERTopic topics are narrower than LDA's and are often tied to a single company or event, such as Cruise, Apple's Project Titan, or the Tempe crash.
+
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\columnwidth]{figures/heatmap_lda_column.pdf}
 \caption{Average LDA topic proportions by publication ($K = 40$, N = 7,332). Each cell is the mean topic share of that publication's articles; article counts are in parentheses. Only the 16 publications with at least 50 articles are shown, and Vice and Vice News are combined.}
 \label{fig:lda-heatmap}
 \end{figure}
-
-\input{tables/lda_table.tex}
-
 
 \begin{figure}[H]
 \centering
@@ -372,7 +380,12 @@ which ranges from 0 (no shared terms) to 1 (identical term sets). BERTopic's out
 \label{fig:BERT-heatmap}
 \end{figure}
 
-\input{tables/BERT_table.tex}
+Figures~\ref{fig:lda-heatmap} and~\ref{fig:BERT-heatmap} show topic prevalence for the 16 publications with at least 50 articles. The two figures use different measures. LDA cells are mean topic shares, and BERTopic cells are the percentage of an outlet's articles assigned to each topic, with outliers included in the denominator. Cells are comparable within a figure but not directly between figures.
+
+Both models show the same two strongest concentrations. The Hill focuses on congressional politics (LDA 4; BERTopic 15) and federal safety regulation (LDA 2; BERTopic 18 and 20). BuzzFeed News gives the Uber/Waymo litigation a larger share of its coverage than any other outlet (LDA 7; BERTopic 2).
+
+Beyond these, the LDA heat map shows few strong concentrations: most topics take a small to moderate share of every outlet, since averaging topic mixtures spreads each outlet's coverage across many topics. The general driving topic appears in nearly every outlet, and outlet differences are moderate, such as Reuters' emphasis on China and chipmakers and TechCrunch's on sensing hardware. The BERTopic heat map is sparser, with sharper concentrations. Some reflect content, such as Tesla coverage at CNBC, CNN, and Gizmodo. Others reflect publication format: Wired's weekly transportation roundups, conversational transcripts at Vox and Vice, and newsletter formats at The New York Times. These format-driven clusters describe how outlets portray articles, not which AV themes they emphasize.
+
 
 
 \begin{table*}[t]
@@ -436,7 +449,11 @@ which ranges from 0 (no shared terms) to 1 (identical term sets). BERTopic's out
     \textbf{Supporting evidence:} complete topic inventories, publication heat maps, the Jaccard matrix, seed/configuration matching, and split results are saved with the analysis.
 
 \section*{Human Review}
-\textbf{To do: Ordinal Regression}
+To assess how well the model topic labels describe individual articles, one reviewer manually reviewed articles and their topics. To choose the articles to review, a random sample of size 100 (seed 42) was taken from the corpus. For the BERTopic model, the random sample did not include any articles missing a topic label for both models, so the sample size was 200 for the following analysis: 100 LDA ratings and 100 BERTopic ratings. For each article, the reviewer rated the topic label of the article's assigned topic under each on the following five-point scale in Table~\ref{tab:label-scale}. 
+
+The combined ratings were modeled with an ordinal logistic regression, with the method used as the only covariate, with BERTopic as the reference category (Table~\ref{tab:polr}). The odds ratio for LDA was 0.96 (95\% CI: 0.58-1.58, $\text{p-value} = 0.864$).  This means the odds that an LDA label received a higher rating were essentially the same as for a BERTopic label, with little to no evidence of a difference in ratings between LDA and BERTopic models for human review. The confidence interval contains the odds ratio of 1, consistent with little to no evidence of a difference between methods. 
+
+The thresholds describe the overall rating distribution. Exponentiated, each threshold gives the odds that a BERTopic label is rated at or below that score. Ratings of 1 were rare (odds 0.01), and the odds of a rating of 3 or below were 0.74, so most labels scored 4 or 5. Ratings therefore support the topic labels as reasonable descriptions of most articles.
 
 \input{tables/HumanReview_Rubric}
 
