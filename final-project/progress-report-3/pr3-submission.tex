@@ -364,6 +364,17 @@ which ranges from 0 (no shared terms) to 1 (identical term sets). BERTopic's out
 
 \input{tables/lda_table.tex}
 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/heatmap_BERT_column.pdf}
+\caption{BERTopic topic prevalence by publication (70 topics, N = 7,332). Each cell is the percentage of that publication's articles assigned to the topic; article counts are in parentheses. BERTopic gives each article a single topic, so this is a share of articles, not an average topic proportion. The 1,323 outlier articles (18\%) count toward each publication's total but are not plotted, so columns sum to less than 100\%. Only the 16 publications with at least 50 articles are shown, and Vice and Vice News are combined.}
+\label{fig:BERT-heatmap}
+\end{figure}
+
+\input{tables/BERT_table.tex}
+
+
 \begin{table*}[t]
     \centering
     \caption{Selected interpretive labels, counts, top keywords and representative articles. LDA names annotate unchanged classical topics; BERTopic names come from the selected modern label table. Examples are outside the independent fit-review sample. Complete inventories remain supporting material.}
@@ -427,6 +438,9 @@ which ranges from 0 (no shared terms) to 1 (identical term sets). BERTopic's out
 \section*{Human Review}
 \textbf{To do: Ordinal Regression}
 
+\input{tables/HumanReview_Rubric}
+
+\input{tables/polr_table}
 
 
 \section*{Discussion}
