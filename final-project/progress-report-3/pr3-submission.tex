@@ -401,7 +401,7 @@ Fit time, wall clock (min) & \textcolor{red}{TBD} & \textcolor{red}{TBD} \\
 \bottomrule
 \end{tabular}
 \par\smallskip
-\raggedright ARI uses all 7,332 articles for LDA, but only the 5,697/5,678 assigned in both runs for BERTopic at seeds 7/21. BERTopic outlier-status agreement is 91.04\%/91.13\%; the ARIs therefore have different evaluation populations. Human reviewer fit is an ordinal logistic mixed model odds ratio of a higher rating relative to BERTopic.(Table~\ref{tab:polr}), based on a single reviewer.
+\raggedright ARI uses all 7,332 articles for LDA, but only the 5,697/5,678 assigned in both runs for BERTopic at seeds 7/21. BERTopic outlier-status agreement is 91.04\%/91.13\%; the ARIs therefore have different evaluation populations. Human reviewer fit is an ordinal logistic mixed model odds ratio of a higher rating see Table~\ref{tab:polr}.
 \end{table}
 
 The biggest difference between the models is stability. BERTopic's assignments are nearly identical across seeds (ARI of 0.96 and 0.98 for articles assigned in both runs, with 91\% agreement on which articles are outliers), while LDA's assignments only agree moderately (ARI of 0.32 and 0.35). This makes sense given how weak LDA's assignments are. The mean dominant probability is 0.438, so a small change in an article's topic mixture can change which topic is highest. BERTopic's stability is partly by design, since the embeddings are cached and only the UMAP step changes with the seed.
