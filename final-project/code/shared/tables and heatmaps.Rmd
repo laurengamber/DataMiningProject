@@ -1,0 +1,214 @@
+---
+title: 'Data Visualizations: Data Mining'
+output: pdf_document
+date: "2026-11-25"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+```{r}
+# Topic summary tables and publication heatmaps, one per pipeline
+
+library(knitr)
+library(kableExtra)
+library(tidyverse)
+
+# Functions
+
+# Readable 
+clean_label <- function(label) {
+  label %>%
+    str_remove("^-?\\d+_") %>%
+    str_replace_all("_", ", ")
+}
+
+# Table: topic, label, top keywords, size
+topic_table <- function(topics, terms, mixtures, n_terms = 10) {
+  keywords <- terms %>%
+    filter(rank <= n_terms) %>%
+    arrange(topic_id, rank) %>%
+    group_by(topic_id) %>%
+    summarise(top_keywords = paste(term, collapse = ", "), .groups = "drop")
+
+  avg_share <- mixtures %>%
+    select(starts_with("topic_")) %>%
+    summarise(across(everything(), mean)) %>%
+    pivot_longer(everything(), names_to = "topic_id", values_to = "avg_share") %>%
+    mutate(topic_id = as.integer(str_remove(topic_id, "topic_")))
+
+  topics %>%
+    left_join(keywords, by = "topic_id") %>%
+    left_join(avg_share, by = "topic_id") %>%
+    mutate(label     = clean_label(label),
+           pct_docs  = round(count / sum(count) * 100, 1),
+           avg_share = round(avg_share * 100, 1)) %>%
+    arrange(desc(count)) %>%
+    select(Topic = topic_id,
+           Label = label,
+           `Top keywords` = top_keywords,
+           Articles = count,
+           `% of articles` = pct_docs,
+           `Avg topic share (%)` = avg_share)
+}
+
+# Heatmap: average topic share by publication
+publication_heatmap <- function(mixtures, topics, corpus, pipeline, min_articles = 50) {
+  topic_names <- topics %>%
+    mutate(topic_name = paste0(topic_id, ": ", str_trunc(clean_label(label), 28))) %>%
+    select(topic_id, topic_name)
+
+  pub_share <- mixtures %>%
+    select(article_id, starts_with("topic_")) %>%
+    inner_join(corpus %>% distinct(article_id, publication), by = "article_id") %>%
+    add_count(publication, name = "n_articles") %>%
+    filter(n_articles >= min_articles) %>%
+    pivot_longer(starts_with("topic_"), names_to = "topic_id", values_to = "share") %>%
+    mutate(topic_id = as.integer(str_remove(topic_id, "topic_"))) %>%
+    group_by(publication, n_articles, topic_id) %>%
+    summarise(share = mean(share), .groups = "drop") %>%
+    left_join(topic_names, by = "topic_id") %>%
+    mutate(publication = paste0(publication, " (", n_articles, ")"),
+           publication = fct_reorder(publication, n_articles),
+           topic_name  = fct_reorder(topic_name, topic_id))
+
+  pub_share %>%
+    ggplot(aes(x = topic_name, y = publication, fill = share)) +
+    geom_tile(colour = "white", linewidth = 0.2) +
+    scale_fill_viridis_c(option = "magma", direction = -1,
+                         labels = scales::percent) +
+    labs(x = NULL, y = NULL, fill = "Avg topic\nshare",
+         title = paste0(pipeline, ": topic proportions by publication"),
+         subtitle = paste0("Average topic share for ",
+                           "publications with ", min_articles, "+ articles")) +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 60, hjust = 1, size = 7),
+          panel.grid  = element_blank())
+}
+
+# Corpus 
+
+corpus <- read_csv("self_driving_articles.csv") %>%
+  rename(article_id = X1) %>%
+  mutate(publication = recode(publication, "Vice News" = "Vice")) 
+
+# LDA pipeline 
+
+lda_topics   <- read_csv("topics.csv")
+lda_terms    <- read_csv("terms.csv")
+lda_mixtures <- read_csv("mixtures.csv")
+
+lda_table <- topic_table(lda_topics, lda_terms, lda_mixtures)
+
+lda_table %>%
+  select(Topic, Label, Articles, `% of articles`, `Avg topic share (%)`) %>%
+  kable(format = "latex", booktabs = TRUE, linesep = "", position = "H",
+        col.names = c("Topic", "Label", "Articles", "% docs", "Avg %"),
+        caption = "LDA topics and sizes",
+        label = "lda-topics") %>%
+  column_spec(2, width = "3.8cm") %>%
+  kable_styling(font_size = 7) %>%
+  writeLines("lda_table.tex")
+
+lda_heatmap_col <- publication_heatmap(lda_mixtures, lda_topics, corpus, pipeline = "LDA") +
+  aes(x = publication, y = fct_rev(topic_name)) +
+  labs(title = NULL, subtitle = NULL, x = NULL, y = NULL) +
+  theme_minimal(base_size = 7) +
+  theme(axis.text.x = element_text(angle = 60, hjust = 1, size = 5.5),
+        axis.text.y = element_text(size = 5.5),
+        legend.position = "top",
+        legend.key.height = unit(0.25, "cm"),
+        panel.grid = element_blank())
+
+ggsave("heatmap_lda_column.pdf", lda_heatmap_col, width = 3.5, height = 5.8)
+
+```
+
+
+```{r}
+BERT_assign <- read_csv("assignments (1).csv")
+BERT_terms  <- read_csv("terms (1).csv")
+
+
+BERT_labels <- BERT_terms %>%
+  arrange(topic_id, rank) %>%
+  mutate(stem = str_remove(term, "s$")) %>%
+  distinct(topic_id, stem, .keep_all = TRUE) %>%
+  group_by(topic_id) %>%
+  slice_head(n = 3) %>%
+  summarise(Label = str_c(term, collapse = ", "), .groups = "drop") %>%
+  mutate(
+    Label      = if_else(topic_id == -1, "Outliers (unassigned)", Label),
+    topic_name = if_else(topic_id == -1, "Outliers",
+                         str_c(topic_id, ": ", Label))
+  )
+
+
+n_total <- nrow(BERT_assign)
+
+BERT_table <- BERT_assign %>%
+  group_by(topic_id) %>%
+  summarise(
+    Articles = n(),
+    avg_strength = mean(membership_strength),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    `% of articles` = round(100 * Articles / n_total, 1),
+    `Avg strength`  = if_else(topic_id == -1, "--",
+                              sprintf("%.2f", avg_strength))
+  ) %>%
+  left_join(BERT_labels, by = "topic_id") %>%
+  arrange(topic_id == -1, topic_id) %>%      
+  rename(Topic = topic_id)
+
+BERT_table %>%
+  select(Topic, Label, Articles, `% of articles`, `Avg strength`) %>%
+  kable(format = "latex", booktabs = TRUE, linesep = "", position = "H",
+        col.names = c("Topic", "Label", "Articles", "% docs", "Avg prob."),
+        caption = "BERTopics and sizes",
+        label = "BERTopics") %>%
+  column_spec(2, width = "3.8cm") %>%
+  kable_styling(font_size = 7) %>%
+  writeLines("BERT_table.tex")
+
+# Publication heatmap 
+BERT_pub_shares <- BERT_assign %>%
+  mutate(article_id = as.character(article_id)) %>%
+  inner_join(corpus %>%
+               transmute(article_id = as.character(article_id), publication),
+             by = "article_id") %>%
+  mutate(publication = if_else(publication == "Vice News", "Vice", publication)) %>%
+  add_count(publication, name = "n_pub") %>%
+  filter(n_pub >= 50) %>%
+  mutate(publication = str_c(publication, " (", n_pub, ")")) %>%
+  count(publication, topic_id) %>%
+  group_by(publication) %>%
+  mutate(share = 100 * n / sum(n)) %>%   # denominator includes outliers
+  ungroup() %>%
+  complete(publication, topic_id, fill = list(n = 0, share = 0)) %>%
+  filter(topic_id != -1) %>%             # don't plot the outlier row
+  left_join(BERT_labels, by = "topic_id") %>%
+  mutate(topic_name = fct_reorder(topic_name, topic_id))
+
+BERT_heatmap_col <- ggplot(BERT_pub_shares,
+                           aes(x = publication, y = fct_rev(topic_name),
+                               fill = share)) +
+  geom_tile() +
+  scale_fill_viridis_c(name = "% of outlet's articles", option = "magma",
+                       direction = -1) +
+  labs(title = NULL, subtitle = NULL, x = NULL, y = NULL) +
+  theme_minimal(base_size = 7) +
+  theme(axis.text.x = element_text(angle = 60, hjust = 1, size = 5.5),
+        axis.text.y = element_text(size = 5.5),
+        legend.position = "top",
+        legend.key.height = unit(0.25, "cm"),
+        panel.grid = element_blank())
+
+ggsave("heatmap_BERT_column.pdf", BERT_heatmap_col, width = 3.5, height = 5.8)
+
+```
+

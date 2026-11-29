@@ -1,0 +1,139 @@
+---
+title: "HumanReviewing"
+output: pdf_document
+date: "2026-11-25"
+---
+
+
+```{r}
+# Human review sample: 100 random articles to rate against their LDA topic
+
+library(tidyverse)
+
+corpus      <- read_csv("self_driving_articles.csv") %>%
+  rename(article_id = X1)
+assignments <- read_csv("assignments.csv")
+terms       <- read_csv("terms.csv")
+
+# Theme shown to the rater: the topic's top 10 keywords
+themes <- terms %>%
+  filter(rank <= 10) %>%
+  arrange(topic_id, rank) %>%
+  group_by(topic_id) %>%
+  summarise(theme = paste(term, collapse = ", "), .groups = "drop")
+
+# Sample 100 of the articles the model kept
+set.seed(42)
+review <- corpus %>%
+  semi_join(assignments, by = "article_id") %>%
+  slice_sample(n = 100) %>%
+  left_join(assignments %>% select(article_id, topic_id), by = "article_id") %>%
+  left_join(themes, by = "topic_id") %>%
+  transmute(row = row_number(),
+            article_id,
+            title,
+            topic_id,
+            theme,
+            FIT_RATING      = NA_integer_,
+            IRRELEVANT      = NA,
+            AMBIGUOUS_LABEL = NA,
+            NOTES           = NA_character_,
+            article)
+
+write_csv(review, "lda_humanreview.csv", na = "")
+
+```
+
+
+
+```{r}
+library(tidyverse)
+
+corpus      <- read_csv("self_driving_articles.csv") %>%
+  rename(article_id = X1)
+assignments <- read_csv("assignments (1).csv")
+terms       <- read_csv("terms (1).csv")
+
+# Theme shown to the rater: the topic's top 10 keywords
+themes <- terms %>%
+  filter(rank <= 10) %>%
+  arrange(topic_id, rank) %>%
+  group_by(topic_id) %>%
+  summarise(theme = paste(term, collapse = ", "), .groups = "drop")
+
+# Sample 100 of the articles the model kept
+set.seed(42)
+review <- corpus %>%
+  semi_join(assignments, by = "article_id") %>%
+  slice_sample(n = 100) %>%
+  left_join(assignments %>% select(article_id, topic_id), by = "article_id") %>%
+  left_join(themes, by = "topic_id") %>%
+  transmute(row = row_number(),
+            article_id,
+            title,
+            topic_id,
+            theme,
+            FIT_RATING      = NA_integer_,
+            IRRELEVANT      = NA,
+            AMBIGUOUS_LABEL = NA,
+            NOTES           = NA_character_,
+            article)
+
+write_csv(review, "BERTopic_humanreview.csv", na = "")
+
+
+```
+
+
+```{r}
+library(readr)
+library(dplyr)
+library(ordinal)
+library(knitr)
+library(kableExtra)
+
+# Read both files and keep only the columns we need
+lda  <- read_csv("lda_humanreview.csv")      |> select(rating, method, article_id)
+bert <- read_csv("BERTopic_humanreview.csv") |> select(rating, method, article_id)
+
+# Combine (BERT is the reference level)
+combined <- bind_rows(lda, bert) |>
+  mutate(rating     = factor(rating, ordered = TRUE),
+         method     = relevel(factor(method), ref = "BERT"),
+         article_id = factor(article_id))
+
+
+stopifnot(all(table(combined$article_id) == 2))
+table(combined$method, combined$rating)   # observed rating counts
+
+# Ordinal logistic mixed model with a random intercept for each article
+fit <- clmm(rating ~ method + (1 | article_id), data = combined,
+            link = "logit", nAGQ = 10)
+summary(fit)
+
+# Build the odds-ratio table
+ct     <- coef(summary(fit))
+est    <- ct[, "Estimate"]
+se     <- ct[, "Std. Error"]
+p      <- ct[, "Pr(>|z|)"]
+is_thr <- grepl("|", rownames(ct), fixed = TRUE)
+
+p_txt <- ifelse(p < 0.001, "$<$0.001", sprintf("%.3f", p))
+p_txt[is_thr] <- "--"
+
+out <- data.frame(OR   = round(exp(est), 3),
+                  low  = round(exp(est - 1.96 * se), 3),
+                  high = round(exp(est + 1.96 * se), 3),
+                  p    = p_txt)
+rownames(out) <- gsub("|", " $|$ ", rownames(ct), fixed = TRUE)
+out <- out[c(which(!is_thr), which(is_thr)), ]  
+
+out |>
+  kable(format = "latex", booktabs = TRUE, position = "H", escape = FALSE,
+        col.names = c("Odds ratio", "95\\% CI low", "95\\% CI high", "$p$-value"),
+        caption = "Ordinal logistic mixed model of rating on method with a random intercept for each article (odds scale)",
+        label = "polr") |>
+  kable_styling(font_size = 7) |>
+  writeLines("polr_table.tex")
+```
+
