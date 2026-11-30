@@ -463,12 +463,38 @@ Several things other than editorial focus could cause these differences. First, 
 In this project, we applied an LDA baseline and BERTopic to 7,332 AV news articles from 25 publications. AV news coverage from 2016 to early 2020 focused on company deployment, the Uber/Waymo litigation, the Tempe crash and the regulation that followed, Tesla's Autopilot, federal and congressional policy, and sensing and computing hardware. Topics on ethics, jobs, and public opinion were small. Publications share these themes but differ in what they emphasize. Several differences, such as The Hill's focus on Congress and The Verge's focus on Waymo, appear under both models. However, the size of these differences depends on the model, and one LDA comparison reverses across seeds. The two models agree on the major themes but differ in granularity, coverage, and stability. BERTopic has higher coherence and is more stable but leaves 18\% of articles unassigned, while LDA assigns every article, but its dominant-topic assignments change across seeds. The single-reviewer human review found little to no evidence of a difference in label fit. Our main recommendation is that publication comparisons from one topic model should be checked with another model or several seeds. 
 
 \section*{Completion Plan}
-For completion, we are all responsible for further refining the results, limitations, and conclusion, as well as proofreading. Additionally, Laura will measure the fit time for the LDA model, and Mary Kate will measure the fit time for the BERTopic model to complete Table~\ref{tab:model-comparison}.
+Table~\ref{tab:completion-plan} identifies the remaining work for the final submission on December 7, 2026. Core model fitting and the reported robustness checks are complete. Remaining analysis consists of timing the selected pipelines, checking publication-level outlier coverage, and validating the reported results. Lauren completed the human review and ordinal regression and will verify their documentation and reported results. All three members will review the final manuscript.
 
-We are also several pages over the 8-page limit, so part of our final refinement will be reducing the report to the required length. Again, we are all responsible for reducing the report.  
+\begin{table*}[!t]
+\centering
+\caption{Completion plan. All dates are in December 2026.}
+\label{tab:completion-plan}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}@{}}
+\toprule
+\textbf{Remaining task} & \textbf{Reason the task is necessary} & \textbf{Responsible group member} & \textbf{Expected output} & \textbf{Completion date} \\
+\midrule
+Measure LDA fit time & Complete the computational-cost comparison. & Laura & Wall-clock time and timing conditions for Table~\ref{tab:model-comparison}. & Dec.\ 3 \\
+\addlinespace
+Measure BERTopic fit time & Complete the comparison and distinguish embedding cost from fitting with cached embeddings. & Mary Kate & Embedding and model-fitting times with hardware and cache conditions documented. & Dec.\ 3 \\
+\addlinespace
+Check outlier coverage by publication & Assess whether unequal assignment rates limit publication comparisons. & Mary Kate & Publication-level outlier counts and rates, with interpretation of coverage differences. & Dec.\ 4 \\
+\addlinespace
+Verify human-review and ordinal-regression reporting & Ensure the reported sample, rating task, and statistical results match the completed analysis. & Lauren & Verified rating inputs and ordinal-regression output; corrected methods and uncertainty statements where needed. & Dec.\ 4 \\
+\addlinespace
+Validate code and reported results & Ensure the final tables, figures, and robustness claims can be traced to saved outputs. & Laura and Mary Kate & Checked analysis commands, consistent counts and metrics, and updated reproduction instructions. & Dec.\ 5 \\
+\addlinespace
+Revise figures and tables & Improve legibility and retain the evidence needed to answer the research questions within the page limit. & Lauren, with all members & Readable selected-topic displays and linked supporting inventories and heat maps. & Dec.\ 6 \\
+\addlinespace
+Refine and shorten the manuscript & Integrate the remaining results, clarify limitations and assisted review, and meet submission requirements. & All members & Final results, discussion, and conclusion; proofread PDF of at most eight pages excluding references, with checked citations and cross-references. & Dec.\ 7 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 
-\newpage
+\clearpage
 \section*{References}
 \printbibliography[heading=none]
 
