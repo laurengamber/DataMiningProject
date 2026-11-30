@@ -168,8 +168,8 @@ BERT_table <- BERT_assign %>%
 BERT_table %>%
   select(Topic, Label, Articles, `% of articles`, `Avg strength`) %>%
   kable(format = "latex", booktabs = TRUE, linesep = "", position = "H",
-        col.names = c("Topic", "Label", "Articles", "% docs", "Avg prob."),
-        caption = "BERTopics and sizes",
+        col.names = c("Topic", "Label", "Articles", "% docs", "Strength"),
+        caption = "BERTopic topics and sizes. Strength is mean HDBSCAN membership strength, not a calibrated assignment probability.",
         label = "BERTopics") %>%
   column_spec(2, width = "3.8cm") %>%
   kable_styling(font_size = 7) %>%
