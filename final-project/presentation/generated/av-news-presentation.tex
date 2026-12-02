@@ -1,0 +1,487 @@
+% Build both PDFs with: sh build-presentation.sh
+% The first 12 slides follow the 19-minute outline. Everything after them is backup.
+% Speaker notes are native Beamer notes. The presenter wrapper shows them at right.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,tgheros}
+\usepackage{tikz,booktabs,array,amsmath,pgfpages,xfp}
+\usetikzlibrary{arrows.meta,calc}
+\renewcommand{\familydefault}{\sfdefault}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\definecolor{Ink}{HTML}{17324D}
+\definecolor{Muted}{HTML}{536675}
+\definecolor{LDA}{HTML}{0072B2}
+\definecolor{BERT}{HTML}{D55E00}
+\definecolor{Teal}{HTML}{147D78}
+\definecolor{Pale}{HTML}{EDF3F6}
+\definecolor{Rule}{HTML}{D4DEE5}
+\definecolor{Outlier}{HTML}{7C8790}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{structure}{fg=Ink}
+\hypersetup{colorlinks=true,urlcolor=Ink,linkcolor=Ink,pdftitle={What Does Autonomous Vehicle News Emphasize?},pdfauthor={Lauren Gamber, Laura Banaszewski, Mary Kate Carara}}
+\newenvironment{canvas}{\begin{tikzpicture}[remember picture,overlay,x=1cm,y=-1cm]\coordinate (origin) at (current page.north west);\begin{scope}[shift={(origin)}]}{\end{scope}\end{tikzpicture}}
+\newcommand{\txt}[6]{\node[anchor=north west,inner sep=0,outer sep=0,text width=#3cm,align=left,text=#5,font=\fontsize{#4}{\fpeval{#4*1.2}}\selectfont] at (#1,#2) {#6};}
+\newcommand{\heading}[3]{\txt{0.65}{0.38}{14.6}{6.5}{Muted}{#1}\txt{0.65}{0.85}{14.6}{17.5}{Ink}{\textbf{#2}}\txt{0.65}{1.66}{14.6}{9.5}{Muted}{#3}}
+\newcommand{\footer}[1]{\txt{0.65}{8.43}{13.9}{5.5}{Muted}{\textit{#1}}\node[anchor=east,text=Muted,font=\fontsize{6}{7}\selectfont] at (15.35,8.53){\insertframenumber};}
+\newcommand{\panel}[4]{\txt{#1}{#2}{#3}{10.5}{Ink}{\textbf{#4}}\draw[Rule] (#1,\fpeval{#2+0.53}) -- (\fpeval{#1+#3},\fpeval{#2+0.53});}
+\newcommand{\legend}[2]{\fill[LDA] (#1,#2) rectangle +(0.18,0.12);\txt{\fpeval{#1+0.28}}{\fpeval{#2-0.06}}{1.15}{8}{Ink}{LDA}\fill[BERT] (\fpeval{#1+1.6},#2) rectangle +(0.18,0.12);\txt{\fpeval{#1+1.88}}{\fpeval{#2-0.06}}{1.8}{8}{Ink}{BERTopic}}
+\setbeamerfont{itemize/enumerate body}{size=\fontsize{7}{8.4}\selectfont}
+\newcommand{\speakernotes}[3]{\note{\textbf{Timing: #1}\par\medskip\textbf{Notes}\begin{itemize}\setlength{\itemsep}{2pt}#2\end{itemize}\vspace{10pt}\textbf{Sources}\begin{itemize}\setlength{\itemsep}{2pt}#3\end{itemize}}}
+\setbeamertemplate{note page}{\vspace{2mm}\begin{minipage}[t]{\textwidth}\color{Ink}\fontsize{7}{8.4}\selectfont\textbf{AV news topic modeling}\hfill Slide \insertframenumber\par\vspace{2mm}\insertnote\end{minipage}}
+\ifdefined\presenterview
+  \setbeameroption{show notes on second screen=right}
+\else
+  \setbeameroption{hide notes}
+\fi
+\input{generated/presentation-data.tex}
+\begin{document}
+
+% 1. Cover / motivation ---------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\fill[Ink] (0,0) rectangle (16,9);
+\txt{0.9}{0.85}{14.1}{8}{white}{DATA MINING FINAL PROJECT}
+\txt{0.9}{2.0}{13.8}{24}{white}{\textbf{What Does Autonomous\\Vehicle News Emphasize?}}
+\txt{0.95}{4.32}{13.6}{13}{white}{Comparing LDA and BERTopic Across Publications}
+\txt{0.95}{5.35}{13.6}{10}{white}{Lauren Gamber\quad Laura Banaszewski\quad Mary Kate Carara}
+\txt{0.95}{5.98}{13.6}{9}{white}{Montana State University}
+\txt{0.95}{6.65}{13.6}{9}{white}{\textit{December 2026}}
+\txt{0.95}{7.8}{13.6}{8}{white}{News coverage from January 2016 to March 2020}
+\end{canvas}
+\speakernotes{0:00--1:00 (1:00)}{
+\item Open with: ``When news outlets cover autonomous vehicles, are they telling the same kinds of stories?'' Introduce the team briefly.
+\item News coverage can shape what people notice about a technology. Reading thousands of articles manually is difficult, so we use topic models to summarize recurring patterns and compare publications.
+\item Our question concerns a historical corpus ending in early 2020. We are not evaluating today's autonomous vehicles or measuring the accuracy of news coverage.
+\item Preview the result: both methods recover familiar broad stories, but they draw different boundaries around them. That changes the apparent size of publication differences.
+\item Transition: first define the research questions, then show the corpus and the two methods. The talk targets 19 minutes, followed by 5--8 minutes for questions and peer review.
+}{\item Progress Report 3 (PR3), Introduction and Conclusion: \path{progress-report-3/pr3-submission.tex}. Paths in notes are relative to \path{final-project/}.}
+\end{frame}
+
+% 2. Research questions --------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Introduction}{Three questions about AV news coverage}{Compare publications and check how much the interpretation depends on the model}
+\foreach \n/\y in {1/2.6,2/3.8,3/5.0}{\node[anchor=north west,text=Teal,font=\fontsize{19}{22}\selectfont] at (0.7,\y){\n};}
+\txt{1.65}{2.58}{12.8}{13}{Ink}{What themes characterize AV coverage?}
+\txt{1.65}{3.78}{12.8}{13}{Ink}{How does theme prevalence differ across publications?}
+\txt{1.65}{4.98}{12.8}{13}{Ink}{How does the choice of topic model affect the themes?}
+\txt{0.75}{6.55}{14.2}{10}{Muted}{Prior work pooled paragraphs across outlets. We compare publications using two article-level models on the same corpus.}
+\footer{Sources: AV News project, PR3; Kang, Yang and Kim (2025)}
+\end{canvas}
+\speakernotes{1:00--2:00 (1:00)}{
+\item RQ1 is descriptive: identify recurring subjects in this collection. RQ2 asks about each publication's share of coverage. RQ3 asks whether those answers depend on the method used to define topics.
+\item The closest prior study, Kang and colleagues, used BERTopic on paragraphs pooled across news sources. Our contribution combines publication comparisons with a matched LDA--BERTopic analysis at the article level.
+\item Avoid calling this a direct replication. The earlier study used a different database and period and focused on battery technology. Paragraphs can expose secondary themes that a whole-article model absorbs into a larger story.
+\item We are discovering topics without a supervised target label. A topic's human-readable name is an interpretation of the fitted model, not ground truth supplied at training time.
+\item Transition: the scope of the corpus is important for understanding every answer that follows.
+}{\item PR3, Introduction, Related Work and Experimental Design.\item Kang et al. (2025), Scientific Reports 15, 21884. DOI: \href{https://doi.org/10.1038/s41598-025-05318-0}{10.1038/s41598-025-05318-0}.}
+\end{frame}
+
+% 3. Corpus --------------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Introduction}{7,332 articles from 25 publications}{January 2016 to March 2020, after removing duplicate article bodies}
+\foreach \x/\value/\label in {0.8/{2.79 million}/{All the News articles},6.0/{7,337}/{AV keyword matches},11.2/{7,332}/{After deduplication}}{
+\txt{\x}{2.55}{4.4}{22}{Ink}{\textbf{\value}}\txt{\x}{3.57}{4.4}{9}{Muted}{\label}}
+\draw[-{Stealth[length=2.5mm]},Rule,line width=1pt] (5.02,3.03)--(5.65,3.03);
+\draw[-{Stealth[length=2.5mm]},Rule,line width=1pt] (9.85,3.03)--(10.85,3.03);
+\panel{0.8}{4.8}{6.7}{Unequal representation}
+\txt{0.8}{5.57}{6.65}{19}{Teal}{\textbf{52.9\%}}
+\txt{0.8}{6.47}{6.55}{10}{Ink}{of articles come from the four largest publications in the corpus.}
+\panel{8.15}{4.8}{6.9}{Audit of 30 articles}
+\txt{8.15}{5.57}{2}{18}{Ink}{\textbf{24}}\txt{10.65}{5.57}{2}{18}{Ink}{\textbf{5}}\txt{13.15}{5.57}{2}{18}{Ink}{\textbf{1}}
+\txt{8.15}{6.33}{2}{9}{Ink}{central}\txt{10.65}{6.33}{2}{9}{Ink}{peripheral}\txt{13.15}{6.33}{2}{9}{Ink}{irrelevant}
+\txt{8.15}{7.03}{6.8}{8.5}{Muted}{Boilerplate and malformed text remain. The fitted corpus was unchanged.}
+\footer{Sources: McKinley, All the News Dataset; AV News project, PR3 Data and completed corpus audit}
+\end{canvas}
+\speakernotes{2:00--4:00 (2:00)}{
+\item Walk left to right. A case-insensitive expression matches AV terms and selected company or product names, including Waymo and Tesla Autopilot. From 7,337 matches, we remove five repeated article bodies and retain the earliest-dated copy.
+\item The modeling input is the article body. Publication and date help interpret the results. We keep records with missing author or section metadata because those fields are not model inputs.
+\item The four largest outlets are TechCrunch, CNBC, Reuters and The Verge. This concentration affects which stories have enough examples to become topics. Date coverage also differs between outlets.
+\item In the random audit, 24 articles were centrally relevant, five peripheral and one irrelevant. Seven contained boilerplate, four had malformed text and two had uncertain malformed-text judgments. These categories overlap. This small sample cannot estimate corpus-wide defect rates reliably.
+\item These results describe a keyword-selected, English-language historical corpus. Company terms in the search may help explain why company-centered themes are prominent. Transition to LDA at the 4:00 checkpoint.
+}{\item PR3, Data. \path{code/shared/corpus.py}, function \path{audit_corpus}.\item Audit summary: \path{code/modern-methods/Results/robustness/2026-11-25/audit_review/2026-11-25/completed_audit_summary_2026-11-26.json}.}
+\end{frame}
+
+% 4. LDA -----------------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Methodology}{LDA represents articles as topic mixtures}{Each topic is a word distribution, and each article can contain several topics}
+\foreach \x/\label/\detail in {0.8/{Preprocess}/{Remove stopwords},4.4/{Count words}/{Unigram counts},8.0/{Fit LDA}/{40 topics},11.6/{Interpret}/{Words and mixtures}}{
+\txt{\x}{2.55}{3.2}{12}{Ink}{\textbf{\label}}\txt{\x}{3.24}{3.2}{9}{Muted}{\detail}}
+\foreach \x in {3.65,7.25,10.85}{\draw[-{Stealth[length=2mm]},Rule] (\x,2.85)--+(0.5,0);}
+\panel{0.8}{4.35}{7.4}{An illustrative article mixture}
+\fill[LDA] (0.8,5.3) rectangle (4.1,6.0);\fill[Teal] (4.1,5.3) rectangle (6.08,6.0);\fill[Outlier] (6.08,5.3) rectangle (7.4,6.0);
+\txt{1.75}{5.45}{1.6}{11}{white}{50\%}\txt{4.55}{5.45}{1.2}{11}{white}{30\%}\txt{6.26}{5.45}{1.1}{11}{white}{20\%}
+\txt{0.8}{6.3}{7.2}{9.5}{Ink}{The largest component becomes the dominant topic for assignment comparisons.}
+\txt{0.8}{7.3}{7.1}{7.5}{Muted}{Illustration only. The report heat map averages topic mixtures.}
+\panel{9.0}{4.35}{6.1}{Selected settings}
+\txt{9.0}{5.25}{5.9}{11}{Ink}{$K=40$\qquad $\alpha=0.1$\par\vspace{5mm}$\eta=0.025$\qquad 50 iterations}
+\txt{9.0}{6.85}{6.0}{9}{Muted}{Explored 10--70 topics, then tuned the priors and iteration count.}
+\footer{Sources: Blei, Ng and Jordan (2003); AV News project, PR3 Methodology and selected LDA configuration}
+\end{canvas}
+\speakernotes{4:00--5:15 (1:15)}{
+\item LDA works with word counts. Explain its intuition before naming parameters: an article can mix deployment, safety and regulation, while each topic gives different weights to words.
+\item Preprocessing removes English stopwords and 50 custom terms. The vocabulary keeps words appearing in at least five articles and no more than half of articles. The input is a unigram count matrix rather than TF-IDF.
+\item We explored K from 10 to 70 and selected 40. Later tuning selected alpha 0.1, eta 0.025 and 50 iterations. The fitting method is scikit-learn's batch variational Bayes.
+\item Point to the illustrative mixture. Choosing its largest component is convenient for cross-model comparisons, but discards the remaining proportions. Keep this distinction in mind when we discuss stability.
+\item The publication heat map in the report averages topic mixtures. The selected publication comparison bars later in this talk use dominant-topic assignments. Handoff, if using the proposed three-presenter division, after this slide.
+}{\item PR3, Classical Pipeline and Hyperparameter Selection.\item \path{code/classical-methods/preprocessing.py}, \path{representation.py}, \path{lda.py} and \path{selected_configuration.json}. Blei et al. (2003), JMLR 3, 993--1022.}
+\end{frame}
+
+% 5. BERTopic ------------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Methodology}{BERTopic groups articles by semantic similarity}{GTE-small embeddings, dimensionality reduction, density clustering, then keywords}
+\foreach \x/\label/\detail in {0.8/{GTE-small}/{Encode article meaning},4.4/{UMAP}/{Reduce to 5 dimensions},8.0/{HDBSCAN}/{Find dense clusters},11.6/{Class TF-IDF}/{Describe each cluster}}{
+\txt{\x}{2.55}{3.25}{11.5}{Ink}{\textbf{\label}}\txt{\x}{3.22}{3.25}{8.5}{Muted}{\detail}}
+\foreach \x in {3.65,7.25,10.85}{\draw[-{Stealth[length=2mm]},Rule] (\x,2.85)--+(0.5,0);}
+\panel{0.8}{4.4}{7.3}{Long articles use multiple chunks}
+\txt{0.8}{5.24}{7.25}{10}{Ink}{Up to 480 tokens per chunk\par\vspace{3mm}Token-weighted mean of chunk vectors\par\vspace{3mm}Normalize and cache one vector per article}
+\panel{8.8}{4.4}{6.25}{Selected result}
+\txt{8.8}{5.2}{6.2}{21}{BERT}{\textbf{70 topics}}
+\txt{8.8}{6.18}{6.2}{11}{Ink}{1,323 unassigned (18.04\%)}
+\txt{8.8}{7.0}{6.2}{8.5}{Muted}{30 UMAP neighbors and minimum cluster size 25, chosen from six configurations.}
+\footer{Sources: Grootendorst (2022); Li et al. (2023); McInnes et al. (2018); Campello et al. (2013); AV News project}
+\end{canvas}
+\speakernotes{5:15--7:00 (1:45)}{
+\item GTE-small maps text into semantic vectors, so articles can be close even if they use different words. It accepts at most 512 tokens, while many of our articles are longer.
+\item Split full articles into consecutive, non-overlapping chunks of at most 480 tokens. Embed each chunk, average vectors using token counts as weights, and normalize the result. The article representation has 384 dimensions. Cache it so each configuration starts from the same embeddings.
+\item UMAP reduces those vectors to five dimensions. HDBSCAN finds dense groups and can leave an article outside every group. It infers the topic count rather than taking 70 as a requested number.
+\item Class-based TF-IDF describes clusters with keywords. English stopwords are removed for these keyword counts, but the 50 LDA-specific custom stopwords are retained.
+\item We compared two neighbor settings and three minimum cluster sizes. The selected setting produced 70 topics and left 1,323 articles unassigned. The ability to abstain matters when comparing coherence, stability and outlet shares.
+}{\item PR3, Modern Pipeline. \path{code/modern-methods/src/topic_helpers.py}, functions \path{token_chunks} and \path{embed_corpus}.\item \path{code/modern-methods/notebooks/02_modern_topic_modeling.ipynb}, function \path{fit_configuration}. Method references appear on the reference slide.}
+\end{frame}
+
+% 6. Evaluation ----------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Methodology}{Evaluation checks meaning and repeatability}{Both descriptive models fit the full corpus of 7,332 articles}
+\panel{0.8}{2.5}{4.3}{Do topics make sense?}
+\txt{0.8}{3.35}{4.3}{10.5}{Ink}{Coherence ($c_v$)\par\vspace{4mm}Keyword diversity\par\vspace{4mm}Human article--label fit}
+\panel{5.85}{2.5}{4.3}{Do groupings repeat?}
+\txt{5.85}{3.35}{4.3}{10.5}{Ink}{Seed stability (ARI)\par\vspace{4mm}Outlier-status agreement\par\vspace{4mm}Cross-model overlap}
+\panel{10.85}{2.5}{4.3}{Do findings hold?}
+\txt{10.85}{3.35}{4.3}{10.5}{Ink}{Alternate configurations\par\vspace{4mm}Shared publication period\par\vspace{4mm}Exploratory 80/20 split}
+\txt{0.8}{6.28}{14.3}{11}{Teal}{The same reference corpus scores both models' top ten keywords.}
+\txt{0.8}{7.16}{14.3}{9}{Muted}{Configuration and stopword development preceded the split, so held-out results are exploratory.}
+\footer{Sources: R\"oder, Both and Hinneburg (2015); AV News project, shared evaluation and robustness analysis}
+\end{canvas}
+\speakernotes{7:00--8:00 (1:00)}{
+\item Explain the measures in plain language. Coherence asks whether a topic's top words tend to relate. Diversity asks how much vocabulary is reused across topics. Neither directly measures whether the topic describes an article well.
+\item ARI compares article groupings across reruns without requiring identical topic numbers. It measures repeatability, not prediction accuracy. We also track whether the same articles remain outliers.
+\item Human ratings provide a separate check on article--label fit. Topic overlap tells us which articles move together across model definitions.
+\item Robustness checks vary seeds and BERTopic configurations and restrict publication coverage to a shared period. An exploratory split fits vocabularies and models on training articles only, but full-corpus development already influenced the settings.
+\item Finish methods by 8:00. Transition: now use these checks to answer the three research questions, beginning with what both models find.
+}{\item PR3, Experimental Design. \path{code/shared/evaluation.py}, functions \path{reference_texts}, \path{coherence} and \path{stability}.\item \path{code/comparison/robustness.py}, split protocol and model fitting.}
+\end{frame}
+
+% 7. Themes --------------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Findings: RQ1}{Company and event themes recur}{Both models recover six broad theme families}
+\panel{0.8}{2.45}{6.25}{Recurring themes}
+\txt{0.8}{3.25}{6.25}{10.5}{Ink}{Company deployment and strategy\par\vspace{3mm}Safety incidents and investigations\par\vspace{3mm}Regulation and policy\par\vspace{3mm}Legal disputes\par\vspace{3mm}Sensing and computing hardware\par\vspace{3mm}Mobility services}
+\panel{7.8}{2.45}{7.25}{Examples found by both models}
+\txt{7.8}{3.25}{7.25}{9.5}{Ink}{\renewcommand{\arraystretch}{1.55}\begin{tabular}{@{}p{3.85cm}rr@{}}\toprule
+Theme & \textcolor{LDA}{LDA} & \textcolor{BERT}{BERTopic}\\\midrule
+Waymo deployment & 211 & 438\\
+Uber--Waymo litigation & 409 & 334\\\bottomrule
+\end{tabular}}
+\txt{7.8}{5.7}{7.1}{9}{Muted}{Article counts. Similar labels can cover different article sets.}
+\txt{7.8}{6.75}{7.1}{10}{Ink}{110 approved labels, based on keywords and representative articles.}
+\footer{Source: AV News project, PR3 Topic Structure and Themes and approved topic labels}
+\end{canvas}
+\speakernotes{8:00--9:45 (1:45)}{
+\item Briefly name the six families rather than reading every label. Give a concrete example for two: Waymo service deployment and the Uber--Waymo trade-secret case.
+\item In the Waymo topics, keywords include waymo, waymos and phoenix for LDA, and waymo, waymos and krafcik for BERTopic. The latter topic covers both development and deployment, which helps explain its larger size.
+\item The litigation topics have similar labels and similar overall sizes, but this does not imply identical membership. We compare shared article assignments separately.
+\item The 110 labels combine 40 LDA and 70 BERTopic topics. They are human interpretations supported by keyword and representative-article review, rather than externally supplied classes.
+\item Company and event topics dominate the interpretation. Smaller ethics, jobs and public-opinion topics do not establish that those issues were unimportant in wider society. The corpus's technology outlets and company-name search terms may contribute to the observed emphasis.
+\item Transition: once we have themes, we can ask whether publications devote different shares of their AV coverage to them.
+}{\item PR3, Topic Structure and Themes, selected interpretive-label table.\item Approved labels: \path{code/modern-methods/Results/comparison/n30_c25_s42/classical_labels.csv} and \path{code/modern-methods/Results/modern/selected/n30_c25_s42/topic_labels.csv}.}
+\end{frame}
+
+% 8. Publication comparisons ---------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Findings: RQ2}{Topic boundaries change publication shares}{Waymo coverage agrees in direction, while The Hill's congressional share changes sharply}
+\legend{0.85}{2.35}
+\panel{0.8}{2.95}{7.0}{Waymo: The Verge and TechCrunch}
+\panel{8.35}{2.95}{6.8}{Congressional legislation: The Hill}
+% Two panels use the same scale, 0--40 percent.
+\foreach \x/\base in {0.8/4.45,8.35/4.45}{
+\foreach \v in {0,10,20,30,40}{\draw[Rule] (\fpeval{\x+2.0+\v*0.1},4.15)--(\fpeval{\x+2.0+\v*0.1},6.72);\txt{\fpeval{\x+1.86+\v*0.1}}{6.87}{0.7}{7}{Muted}{\v\%}}}
+\txt{0.8}{4.25}{1.85}{8.5}{Ink}{The Verge\\$n=830$}
+\txt{0.8}{5.55}{1.85}{8.5}{Ink}{TechCrunch\\$n=1{,}214$}
+\fill[LDA] (2.8,4.25) rectangle (3.414,4.58);\txt{3.53}{4.25}{1.2}{8}{LDA}{6.14\%}
+\fill[BERT] (2.8,4.68) rectangle (3.728,5.01);\txt{3.85}{4.68}{1.2}{8}{BERT}{9.28\%}
+\fill[LDA] (2.8,5.55) rectangle (3.105,5.88);\txt{3.22}{5.55}{1.2}{8}{LDA}{3.05\%}
+\fill[BERT] (2.8,5.98) rectangle (3.5,6.31);\txt{3.62}{5.98}{1.2}{8}{BERT}{7.00\%}
+\txt{8.35}{4.55}{1.85}{8.5}{Ink}{The Hill\\$n=353$}
+\fill[LDA] (10.35,4.55) rectangle (13.749,4.93);\txt{13.86}{4.55}{1.25}{8}{LDA}{33.99\%}
+\fill[BERT] (10.35,5.05) rectangle (11.172,5.43);\txt{11.29}{5.05}{1.2}{8}{BERT}{8.22\%}
+\txt{8.35}{5.95}{6.75}{8.5}{Muted}{Related coverage splits across several BERTopic policy topics.}
+\txt{0.8}{7.47}{14.35}{8.5}{Ink}{Share of all corpus articles from each outlet, including BERTopic outliers. These comparisons describe coverage in this dataset.}
+\footer{Source: AV News project, selected publication comparisons; LDA 35 / BERTopic 1 and LDA 4 / BERTopic 20}
+\end{canvas}
+\speakernotes{9:45--12:00 (2:15)}{
+\item Read the left panel first. Under both models, The Verge has a larger Waymo share than TechCrunch. Explain one denominator: LDA assigns 51 of The Verge's 830 articles to the Waymo topic, compared with 37 of TechCrunch's 1,214.
+\item All outlet articles remain in the denominator, including BERTopic outliers. These bars use dominant-topic shares for LDA. The report's LDA heat map uses average mixtures and cannot be directly substituted.
+\item The right panel shows why exact percentages need care. The Hill's congressional share is about four times larger under LDA. BERTopic divides related coverage among congressional politics, legislation and safety-guideline topics. Both panels share a 0--40 percent scale.
+\item Mention the weaker result: Vox exceeds Reuters for litigation in the selected runs, but the ordering reverses under one LDA seed. We will revisit this in robustness.
+\item These are descriptive corpus comparisons, not measures of framing, tone, bias or all an outlet's output. The strongest claim concerns persistent direction, while magnitude depends on the topic definition. Finish by 12:00 and hand off if using three presenters.
+}{\item PR3, Publication Differences. Exact counts and percentages: \path{code/modern-methods/Results/robustness/2026-11-26/report_selection/figure_data_and_provenance.json}.\item Plot scale is shared across panels. Percentages round to two decimals from saved counts.}
+\end{frame}
+
+% 9. Model comparison ----------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Findings: RQ3}{Model choice changes coverage and stability}{BERTopic's higher scores apply to a smaller evaluated article population}
+\panel{0.8}{2.4}{7.1}{Selected models}
+\txt{0.8}{3.2}{7.1}{9}{Ink}{\renewcommand{\arraystretch}{1.5}\begin{tabular}{@{}p{3.3cm}rr@{}}\toprule
+Measure & \textcolor{LDA}{LDA} & \textcolor{BERT}{BERTopic}\\\midrule
+Topics & 40 & 70\\
+Assigned / 7,332 & 7,332 & 6,009\\
+Mean $c_v$ & \LDACoherence & \BERTCoherence\\
+ARI, seed 7 & 0.3230 & 0.9614\\
+ARI, seed 21 & 0.3469 & 0.9760\\\bottomrule
+\end{tabular}}
+\panel{8.55}{2.4}{6.5}{One LDA topic splits across events}
+\txt{8.55}{3.15}{6.5}{8.5}{Muted}{356 Uber testing/crash articles, by BERTopic destination}
+\foreach \label/\value/\y/\col in {Tempe crash/68/3.95/BERT,CA permit dispute/66/4.47/BERT,Testing restart/57/4.99/BERT,NTSB investigation/30/5.51/BERT,Other topics/74/6.03/Outlier,Unassigned/61/6.55/Outlier}{
+\txt{8.55}{\y}{3.1}{8}{Ink}{\label}\fill[\col] (11.9,\y) rectangle +(\fpeval{\value*0.028},0.3);\txt{\fpeval{12.05+\value*0.028}}{\y}{0.8}{8}{Ink}{\value}}
+\txt{0.8}{7.35}{14.3}{8}{Muted}{LDA ARI uses all articles. BERTopic uses articles assigned in both runs, with about 91\% outlier-status agreement and fixed cached embeddings.}
+\footer{Source: AV News project, selected-model metrics, seed stability and cross-model article overlap}
+\end{canvas}
+\speakernotes{12:00--14:15 (2:15)}{
+\item Compare the table's tradeoffs. BERTopic has higher coherence and assignment stability, but leaves 18.04 percent unassigned. LDA gives every article a topic mixture.
+\item Qualify ARI immediately. LDA includes all 7,332 articles. BERTopic includes 5,697 or 5,678 assigned in both runs, depending on seed. Outlier-status agreement is about 91 percent. Cached embeddings stay fixed while the seeded UMAP step changes.
+\item LDA's dominant assignments can be weak: 68.71 percent of articles have no topic probability above 0.5, and the mean maximum probability is 0.438. Small mixture changes can change the winning topic.
+\item On the right, trace all 356 LDA Uber testing/crash articles into BERTopic destinations. Four event clusters receive 221 articles, other topics receive 74, and 61 remain unassigned. Counts describe shared articles, not accuracy.
+\item The reverse also happens: BERTopic's Tesla topic combines LDA product and crash-investigation themes. More topics do not mean finer distinctions everywhere. BERTopic helps identify specific storylines, while LDA preserves mixtures and full coverage. Neither dominates every purpose.
+}{\item PR3, Model Comparison and Topic Structure.\item \path{code/modern-methods/Results/comparison/n30_c25_s42/pipeline_comparison.csv}, \path{seed_stability.csv}; split counts in the figure provenance JSON cited on slide 8.}
+\end{frame}
+
+% 10. Robustness + human evaluation --------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Findings}{Which findings survive further checks?}{Automatic coherence and human article--label fit provide different evidence}
+\panel{0.8}{2.4}{6.6}{Robustness}
+\txt{0.8}{3.2}{6.5}{10}{Ink}{\textbf{Waymo direction persists}\par Seeds, settings and shared period.}
+\txt{0.8}{4.5}{6.5}{10}{Ink}{\textbf{Litigation direction can reverse}\par Vox--Reuters reverses at LDA seed 7.}
+\txt{0.8}{5.8}{6.5}{10}{Ink}{\textbf{30.97\% held-out outliers}\par BERTopic's exploratory 80/20 split.}
+\panel{8.15}{2.4}{6.9}{Human review}
+\txt{8.15}{3.2}{6.85}{10}{Ink}{1 reviewer, 100 articles, 200 ratings\par All articles had a BERTopic assignment.}
+\txt{8.15}{4.4}{6.85}{9}{Muted}{LDA odds ratio (BERTopic = 1)}
+\draw[Rule] (8.6,5.7)--(14.7,5.7);
+\foreach \v/\x in {0.5/9.0,1.0/11.5,1.5/14.0}{\draw[Muted] (\x,5.62)--(\x,5.82);\txt{\fpeval{\x-0.15}}{5.95}{0.8}{8}{Muted}{\v}}
+\draw[Muted,dashed] (11.5,4.97)--(11.5,5.7);
+\draw[Ink,line width=1.5pt] (9.18,5.3)--(14.365,5.3);
+\draw[Ink] (9.18,5.16)--(9.18,5.44);\draw[Ink] (14.365,5.16)--(14.365,5.44);
+\fill[LDA] (11.09,5.3) circle (0.085);
+\txt{8.15}{6.55}{6.85}{9.5}{Ink}{0.918\quad 95\% CI [0.536, 1.573]\par $p=0.756$}
+\txt{0.8}{7.46}{14.3}{8.5}{Muted}{Little evidence of a label-fit difference. This does not establish equivalence or evaluate BERTopic's outliers.}
+\footer{Source: AV News project, PR3 Robustness and Human Review; ordinal logistic mixed model with article random intercept}
+\end{canvas}
+\speakernotes{14:15--16:15 (2:00)}{
+\item Spend about one minute on each side. The Verge--TechCrunch Waymo direction survives tested seeds, all six BERTopic settings and a shared 2016--2018 period containing 4,931 articles from 11 publications.
+\item The Vox--Reuters litigation ordering reverses at LDA seed 7: 4.20 versus 4.45 percent. That result is less stable even though the selected models agree in direction.
+\item In the exploratory split, BERTopic leaves 30.97 percent of held-out articles unassigned, versus 23.37 percent of training articles. Development used the full corpus before splitting, so this is not untouched test-set performance.
+\item The latest report describes one reviewer rating both labels for 100 articles on a five-point scale. An ordinal logistic mixed model accounts for paired ratings using an article random intercept.
+\item Explain the interval crossing 1. The estimated odds ratio is near 1, but the wide interval is consistent with several possible differences. Failure to detect a difference does not prove equivalence. The sample excludes BERTopic outliers and cannot establish agreement between reviewers.
+}{\item PR3, Robustness and Exploratory Split; Human Review of Label Fit.\item \path{progress-report-3/tables/polr_table.tex}; statistical specification in \path{code/shared/HumanReviewing.Rmd}. The report supersedes the older Python two-reviewer workflow status.}
+\end{frame}
+
+% 11. Failures / limitations ---------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Implications}{A topic can reflect format instead of subject}{Artifacts and uneven coverage limit the interpretation of publication differences}
+\panel{0.8}{2.45}{6.3}{Two concrete failure cases}
+\txt{0.8}{3.3}{6.25}{11}{Ink}{\textbf{Leftover HTML}\par BERTopic 47 captures leftover code.}
+\txt{0.8}{4.75}{6.25}{18}{BERT}{pm\quad iframe\quad var}
+\txt{0.8}{5.7}{6.25}{11}{Ink}{\textbf{Hill.TV interview format}\par Both models isolate the same 27 segments.}
+\panel{7.85}{2.45}{7.25}{What needs care}
+\txt{7.85}{3.3}{7.2}{10.5}{Ink}{\textbf{Sampling}\par Keyword selection, outlet sizes and dates.\par\vspace{5mm}\textbf{Representation}\par Source words, mixed themes and outliers.\par\vspace{5mm}\textbf{Human assessment}\par One reviewer's judgments on 100 articles.}
+\txt{0.8}{7.38}{14.2}{9}{Teal}{Next steps: clean and refit, inspect outliers by publication, and add independent ratings.}
+\footer{Source: AV News project, PR3 Failure Cases, Limitations and Generalization}
+\end{canvas}
+\speakernotes{16:15--17:45 (1:30)}{
+\item Use the HTML example as the memorable failure. A coherent set of tokens can reflect a formatting problem instead of an AV theme. Automated coherence alone cannot resolve that distinction.
+\item Both models isolate the same 27 Hill.TV Boundless segments. Agreement between models can therefore confirm a recurring format, rather than a substantive topic. Newsletters and transcripts create similar problems.
+\item Source-identifying terms such as hill, nyt and crunch can contribute to grouping by outlet. Longer articles can mix themes, while HDBSCAN leaves some coverage unassigned. These mechanisms complicate outlet comparisons.
+\item Bound the conclusions to 25 English-language publications in a regex-selected corpus ending in March 2020. They do not automatically generalize to local news, other languages or later coverage.
+\item Follow-up work should remove boilerplate, review relevance and near-duplicates, refit the models, analyze outlier rates by outlet and collect additional independent ratings. These are next steps, not measured results in this talk.
+}{\item PR3, Discussion and Limitations and Responsible Use Considerations.\item Approved topic labels and the 30-article corpus audit support the concrete examples.}
+\end{frame}
+
+% 12. Conclusion ---------------------------------------------------------------
+\begin{frame}[plain,label=conclusions]
+\begin{canvas}
+\heading{Conclusions}{Check findings across models and seeds}{The broad themes recur, but topic boundaries change the interpretation}
+\txt{0.8}{2.65}{1.1}{18}{Teal}{1}
+\txt{1.75}{2.62}{12.8}{12}{Ink}{AV coverage centers on companies and events, including deployment, safety, litigation, policy and hardware.}
+\txt{0.8}{4.05}{1.1}{18}{Teal}{2}
+\txt{1.75}{4.02}{12.8}{12}{Ink}{Publications share themes but differ in emphasis. The Verge--TechCrunch Waymo direction survives multiple checks.}
+\txt{0.8}{5.45}{1.1}{18}{Teal}{3}
+\txt{1.75}{5.42}{12.8}{12}{Ink}{Model choice changes coverage, granularity and stability. Exact publication shares need qualification.}
+\txt{0.8}{7.55}{14.3}{12}{Teal}{Questions and discussion}
+\footer{Source: AV News project, PR3 Discussion and Conclusion}
+\end{canvas}
+\speakernotes{17:45--19:00 (1:15)}{
+\item Spend roughly 55 seconds answering the three research questions. For RQ1, emphasize the recurring company and event themes. For RQ2, distinguish robust direction from model-dependent magnitude. For RQ3, summarize coverage and stability tradeoffs.
+\item Close with: ``The strongest conclusions are the ones that survive a change in how we model the articles.'' Pause before opening questions.
+\item If asked about remaining work, PR3 still lists the validated runtime comparison, publication-level outlier analysis and final validation as unfinished. Stage timing logs exist, but they do not yet justify a runtime-superiority claim.
+\item Leave this slide visible for the separate 5--8 minute Q\&A and peer-review period. Every team member should be ready to explain both pipelines, denominators, the exploratory split and the limits of the human evaluation.
+\item References and backup slides follow. For a 17-minute rehearsal, use the outline's six cuts totaling two minutes. Preserve the conclusion and keep questions outside the speaking allocation.
+}{\item PR3, Conclusion and Completion Plan.\item Timing and rehearsal options: \path{presentation/generated/presentation-outline.md}.}
+\end{frame}
+
+\appendix
+% 13. References ---------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{References}{Data, methods and related work}{Full bibliography and representative-article sources are in Progress Report 3}
+\txt{0.8}{2.35}{14.3}{8}{Ink}{
+\textbf{Data}\quad McKinley (2021). \textit{All the News Dataset}. Kaggle.\par\vspace{1.3mm}
+\textbf{Prior AV study}\quad Kang, Yang and Kim (2025). \textit{Unveiling public perceptions of battery technology in autonomous vehicles via topic modeling of news articles}. Scientific Reports 15, 21884.\par\vspace{1.3mm}
+\textbf{LDA}\quad Blei, Ng and Jordan (2003). \textit{Latent Dirichlet Allocation}. JMLR 3, 993--1022.\par\vspace{1.3mm}
+\textbf{BERTopic}\quad Grootendorst (2022). \textit{BERTopic: Neural topic modeling with a class-based TF-IDF procedure}. arXiv:2203.05794.\par\vspace{1.3mm}
+\textbf{Embeddings}\quad Li et al. (2023). \textit{Towards General Text Embeddings with Multi-stage Contrastive Learning}. arXiv:2308.03281.\par\vspace{1.3mm}
+\textbf{UMAP}\quad McInnes, Healy and Melville (2018). \textit{UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction}. arXiv:1802.03426.\par\vspace{1.3mm}
+\textbf{HDBSCAN}\quad Campello, Moulavi and Sander (2013). \textit{Density-Based Clustering Based on Hierarchical Density Estimates}. PAKDD, 160--172.\par\vspace{1.3mm}
+\textbf{Coherence}\quad R\"oder, Both and Hinneburg (2015). \textit{Exploring the Space of Topic Coherence Measures}. WSDM, 399--408.}
+\footer{Sources: AV News project bibliography and Progress Report 3}
+\end{canvas}
+\speakernotes{Reference only}{\item These sources support the data and methods introduced in the talk. Use the full report bibliography for publication details and article examples.\item Do not continue presenting through the appendix unless a question calls for it. Return to the conclusion for general discussion.}{\item \path{references.bib}; \path{progress-report-3/pr3-submission.tex}.}
+\end{frame}
+
+% 14. Corpus and regex ---------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{Corpus selection and publication sizes}{All 25 publications, with exact article counts after deduplication}
+\txt{0.8}{2.3}{6.8}{8}{Ink}{\renewcommand{\arraystretch}{1.16}\begin{tabular}{@{}p{5.3cm}r@{}}\toprule Publication & Articles\\\midrule\PublicationLeft\bottomrule\end{tabular}}
+\txt{8.2}{2.3}{6.9}{8}{Ink}{\renewcommand{\arraystretch}{1.16}\begin{tabular}{@{}p{5.3cm}r@{}}\toprule Publication & Articles\\\midrule\PublicationRight\bottomrule\end{tabular}}
+\footer{Source: AV News project, shared corpus and selected-model publication counts; total 7,332 articles}
+\end{canvas}
+\speakernotes{Backup only}{\item These are counts of AV-filtered articles, not each outlet's total output. Vice and Vice News remain separate in this table and the shared-period analysis.\item The report heat maps combine Vice and Vice News and show outlets with at least 50 articles. They use different prevalence measures for LDA and BERTopic.\item Exact duplicate bodies are removed, retaining the earliest-dated copy. Near-duplicate or syndicated stories may remain. Company-name terms can influence topic prevalence.}{\item \path{code/shared/corpus.py}; \path{code/modern-methods/Results/comparison/n30_c25_s42/modern/publication_counts.csv}. PR3, Data.}
+\end{frame}
+
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{Corpus filtering and the relevance audit}{The search includes AV terminology and selected company or product names}
+\panel{0.8}{2.45}{14.3}{Case-insensitive regular expression}
+\txt{0.8}{3.3}{14.3}{9}{Ink}{\texttt{self[- ]driving|driverless|autonomous (car|vehicle|truck|driving)|}\par\vspace{2mm}\texttt{robo[- ]?taxi|waymo|tesla'?s? autopilot}}
+\panel{0.8}{4.8}{6.5}{Audit of 30 articles}
+\txt{0.8}{5.6}{6.45}{10}{Ink}{24 central, 5 peripheral, 1 irrelevant.\par\vspace{4mm}7 with boilerplate.\par 4 with malformed text, 2 uncertain.}
+\panel{8.2}{4.8}{6.9}{Interpretation}
+\txt{8.2}{5.6}{6.85}{10}{Ink}{Defect categories overlap.\par\vspace{4mm}The fitted corpus was unchanged.\par\vspace{4mm}This sample does not establish corpus-wide defect rates.}
+\footer{Source: AV News project, PR3 Data and completed corpus audit}
+\end{canvas}
+\speakernotes{Backup only}{\item Keyword selection can miss relevant stories and admit peripheral or irrelevant ones. Waymo and Autopilot explicitly enter the search, which can affect the themes that appear.\item The audit is a random sample of 30 articles at seed 42. Nine articles had at least one present boilerplate or malformed-text judgment. The defect categories overlap and should not be added as disjoint counts.\item The audit corrects the earlier clean-audit claim. It does not reflect a cleaned refit.}{\item PR3, Data. Completed audit summary: \path{code/modern-methods/Results/robustness/2026-11-25/audit_review/2026-11-25/completed_audit_summary_2026-11-26.json}.}
+\end{frame}
+
+% 15. LDA tuning ---------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{Selecting LDA settings}{Initial topic grid: 10, 20, 30, 40, 50, 60 and 70 topics}
+\panel{0.8}{2.35}{8.4}{Prior tuning at 40 topics and 50 iterations}
+\txt{0.8}{3.1}{8.4}{8}{Ink}{\renewcommand{\arraystretch}{0.95}\begin{tabular}{@{}lrrrr@{}}\toprule
+Prior & Value & $c_v$ & Diversity & Max prob.\\\midrule
+$\alpha$ & 0.01 & .650 & .695 & .452\\
+ & 0.025 & .652 & .705 & .450\\
+ & \textbf{0.1} & \textbf{.655} & \textbf{.710} & \textbf{.438}\\
+ & 0.5 & .657 & .748 & .361\\
+ & 1.0 & .636 & .787 & .293\\\midrule
+$\eta$ & 0.01 & .650 & .708 & .435\\
+ & \textbf{0.025} & \textbf{.655} & \textbf{.710} & \textbf{.438}\\
+ & 0.1 & .642 & .743 & .459\\
+ & 0.5 & .600 & .815 & .578\\
+ & 1.0 & .578 & .720 & .618\\\bottomrule
+\end{tabular}}
+\panel{9.8}{2.35}{5.3}{Iteration check}
+\txt{9.8}{3.1}{5.3}{8}{Ink}{\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}rr@{}}\toprule Iterations & Perplexity\\\midrule 10 & 3,451.6\\25 & 3,283.9\\\textbf{50} & \textbf{3,240.8}\\100 & 3,223.7\\200 & 3,216.6\\\bottomrule\end{tabular}}
+\txt{9.8}{6.3}{5.25}{9}{Muted}{50 to 100 iterations reduced training perplexity by 0.53\%.}
+\txt{0.8}{7.5}{14.3}{8}{Muted}{Priors vary one at a time. Max prob. is the mean dominant-topic probability. Iteration results come from a separate tuning stage.}
+\footer{Source: AV News project, PR3 Hyperparameter Selection and prior-tuning table}
+\end{canvas}
+\speakernotes{Backup only}{\item Alpha 0.1 was a compromise among coherence, keyword diversity and dominant-topic strength. Alpha 0.5 gives slightly higher coherence and diversity but substantially weaker dominant assignments.\item Eta 0.025 gives the strongest coherence among the eta values tested at the fixed alpha. The chosen symmetric priors stay fixed during fitting.\item The iteration sweep is a separate tuning stage. Its perplexities should not be treated as final tuned-model values or compared with the held-out perplexity.\item For the initial K grid, PR3 describes 20 iterations and default priors. The selected configuration file now records the final 50-iteration setup.}{\item PR3, Experimental Design, Hyperparameter Selection and prior-tuning table. \path{code/classical-methods/selected_configuration.json}.}
+\end{frame}
+
+% 16. BERTopic grid ------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{BERTopic settings change topic count}{Six configurations, with fixed article embeddings and seed 42}
+\txt{0.8}{2.5}{14.3}{10}{Ink}{\renewcommand{\arraystretch}{1.15}\begin{tabular}{@{}rrrrr@{}}\toprule
+UMAP neighbors & Min. cluster size & Topics & Mean $c_v$ & Unassigned\\\midrule
+\ModernGridRows\bottomrule\end{tabular}}
+\txt{0.8}{6.45}{14.3}{10}{Ink}{Selection also considered topic sizes, keywords and representative articles.}
+\txt{0.8}{7.25}{14.3}{8.5}{Muted}{UMAP: 5 dimensions, cosine distance, min\_dist = 0. HDBSCAN: min\_samples = 10, Euclidean distance, excess-of-mass selection.}
+\footer{Source: AV News project, BERTopic experiment grid and modeling notebook}
+\end{canvas}
+\speakernotes{Backup only}{\item Seventy topics is an outcome of the selected clustering setting, not a number imposed on BERTopic. The grid varies UMAP neighbors and HDBSCAN minimum cluster size.\item The selected configuration has the highest coherence in this grid, but selection also used manual review and topic-size considerations. Higher topic count does not guarantee useful granularity.\item The full-corpus configuration search came before the exploratory split. This is one reason we do not present that split as an untouched test.}{\item \path{code/modern-methods/Results/modern/experiments.csv}; \path{code/modern-methods/notebooks/02_modern_topic_modeling.ipynb}.}
+\end{frame}
+
+% 17. Overlap ------------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{Topic boundaries can split or combine stories}{Article overlap describes membership changes, without defining model accuracy}
+\panel{0.8}{2.4}{6.8}{LDA Uber topic: 356 articles}
+\txt{0.8}{3.2}{6.8}{10}{Ink}{\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}p{5.2cm}r@{}}\toprule BERTopic destination & Count\\\midrule Tempe crash & 68\\California permit dispute & 66\\Testing restart & 57\\NTSB investigation & 30\\Other topics & 74\\Unassigned & 61\\\midrule\textbf{Total} & \textbf{356}\\\bottomrule\end{tabular}}
+\panel{8.35}{2.4}{6.8}{BERTopic Tesla topic: 538 articles}
+\txt{8.35}{3.2}{6.8}{10}{Ink}{\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}p{5.0cm}r@{}}\toprule LDA source & Count\\\midrule Products and upgrades & 227\\Crash investigations & 152\\Other LDA topics & 159\\\midrule\textbf{Total} & \textbf{538}\\\bottomrule\end{tabular}}
+\txt{8.35}{6.75}{6.75}{10}{Muted}{More topics do not imply finer distinctions for every company or event.}
+\footer{Source: AV News project, assignment contingency and selected split/merge figure data}
+\end{canvas}
+\speakernotes{Backup only}{\item The left panel accounts for every article in LDA topic 3. The right panel accounts for every article in BERTopic topic 0. The denominators differ.\item Four named event destinations sum to 221, other assigned topics contain 74, and 61 are unassigned. The Tesla topic combines LDA 9, LDA 17 and other topics.\item These are overlap counts between model assignments. The arrows in a conceptual explanation would not represent causation, chronological movement or errors against a known label.}{\item \path{code/modern-methods/Results/robustness/2026-11-26/report_selection/figure_data_and_provenance.json}.}
+\end{frame}
+
+% 18. Robustness details -------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{Stability depends on which articles count}{Seed comparisons use full-corpus fits; the 80/20 split is an exploratory refit}
+\txt{0.8}{2.4}{14.3}{9}{Ink}{\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}lrrrr@{}}\toprule
+Model / rerun seed & ARI & Evaluated articles & Outlier agreement\\\midrule
+LDA / 7 & 0.3230 & 7,332 & 100.00\%\\
+LDA / 21 & 0.3469 & 7,332 & 100.00\%\\
+BERTopic / 7 & 0.9614 & 5,697 & 91.04\%\\
+BERTopic / 21 & 0.9760 & 5,678 & 91.13\%\\\bottomrule\end{tabular}}
+\txt{0.8}{5.25}{14.3}{10}{Ink}{\textbf{80/20 split:} 5,866 training and 1,466 held-out articles}
+\txt{0.8}{6.05}{7.0}{9.5}{Ink}{Held-out-reference $c_v$\par LDA 0.6130\qquad BERTopic 0.6337}
+\txt{8.2}{6.05}{6.9}{9.5}{Ink}{BERTopic unassigned\par Training 23.37\%\qquad Held-out 30.97\%}
+\txt{0.8}{7.3}{14.3}{8.5}{Muted}{Full-corpus configuration and stopword development preceded the split. Stratification used publication/year groups.}
+\footer{Source: AV News project, saved seed stability and exploratory split results; PR3 Experimental Design}
+\end{canvas}
+\speakernotes{Backup only}{\item Both seed ARIs compare against seed 42. BERTopic's mask excludes articles that are outliers in either run. LDA has no outlier class, so its outlier agreement is mechanically 100 percent.\item Cached pretrained embeddings remain fixed. Models and vocabularies in the split are fit using training articles only, with selected settings fixed in advance of the refit.\item Ten publication/year groups containing only one article remain in training. The holdout includes 454 BERTopic outliers among 1,466 articles.\item Keyword diversity is 0.7100 for LDA and 0.6514 for BERTopic, but stopword policies differ. Avoid interpreting this as a fully controlled comparison.}{\item \path{code/modern-methods/Results/comparison/n30_c25_s42/seed_stability.csv}; \path{code/modern-methods/Results/robustness/2026-11-25/split_metrics.csv} and \path{split_protocol.json}.}
+\end{frame}
+
+% 19. Human review -------------------------------------------------------------
+\begin{frame}[plain]
+\begin{canvas}
+\heading{Backup}{Human review measures how labels fit articles}{One reviewer, paired ratings for 100 articles, five-point ordinal scale}
+\panel{0.8}{2.4}{7.0}{Rating rubric}
+\txt{0.8}{3.15}{7.0}{8.5}{Ink}{\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}r p{5.9cm}@{}}\toprule
+1 & Unrelated or misleading.\\
+2 & Fits a passing mention or small part.\\
+3 & Fits a meaningful part, but misses substantial content.\\
+4 & Describes a main theme with minor omissions or imprecision.\\
+5 & Clearly and specifically describes a central theme.\\\bottomrule\end{tabular}}
+\panel{8.5}{2.4}{6.6}{Ordinal mixed model, odds scale}
+\txt{8.5}{3.15}{6.6}{8}{Ink}{\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}lrrr@{}}\toprule Term & OR & CI low & CI high\\\midrule LDA & .918 & .536 & 1.573\\$1\,|\,2$ & .003 & .000 & .014\\$2\,|\,3$ & .067 & .031 & .145\\$3\,|\,4$ & .651 & .375 & 1.129\\$4\,|\,5$ & 4.369 & 2.379 & 8.025\\\bottomrule\end{tabular}}
+\txt{8.5}{6.25}{6.6}{9}{Muted}{BERTopic is the reference. Article random intercept. Method $p=0.756$.}
+\txt{0.8}{7.45}{14.3}{8.5}{Muted}{The sample excludes BERTopic outliers. A single reviewer cannot establish inter-reviewer agreement.}
+\footer{Source: AV News project, PR3 Human Review, rating rubric and ordinal-regression table}
+\end{canvas}
+\speakernotes{Backup only}{\item Every sampled article receives one LDA and one BERTopic rating from the same reviewer, giving 200 ratings. The article random intercept accounts for paired observations and differences in article difficulty.\item The LDA coefficient compares the odds of a higher rating with BERTopic. The confidence interval includes 1 and the p-value is 0.756. This provides little evidence of a difference and does not prove equivalence.\item Threshold rows describe cut points in the ordinal model. The printed .000 lower bound is rounded, not an exact zero. Thresholds are not separate comparisons between the two topic models.\item Follow the latest PR3's completed single-reviewer description. Older Python summaries refer to a separate planned two-reviewer workflow. The report's completion plan includes reconciliation of rating inputs and reporting.}{\item \path{progress-report-3/tables/HumanReview_Rubric.tex}; \path{progress-report-3/tables/polr_table.tex}; \path{code/shared/HumanReviewing.Rmd}.}
+\end{frame}
+
+% 20 onward. Ten labels per slide keeps the complete inventories readable.
+\TopicInventoryFrames
+\end{document}
