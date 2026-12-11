@@ -1,0 +1,504 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}   % amssymb also provides \checkmark and loads amsfonts
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{float}             % needed for [H] placement
+\usepackage{listings}
+\usepackage{csquotes}          % recommended by biblatex
+\usepackage{bm}                % for bold math symbols
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single
+}
+
+\setlist{nosep,leftmargin=*}
+
+
+\raggedbottom
+
+% Status tags
+\newcommand{\done}{\textcolor{green!40!black}{\textbf{[$\checkmark$ Done]}}}
+\newcommand{\wip}{\textcolor{orange!70!black}{\textbf{[$\circ$ In progress]}}}
+\newcommand{\planned}{\textcolor{blue!60!black}{\textbf{[$\square$ Planned]}}}
+\newcommand{\todo}[1]{\par\noindent\textcolor{red}{\textbf{TODO:} #1}\par}
+
+\usepackage[style=ieee, backend=biber]{biblatex}
+\addbibresource{../references.bib}
+
+\title{Topic Modeling of Autonomous Vehicle News Coverage Across Publications, 2016--2020\\
+
+}
+
+\author{\IEEEauthorblockN{Lauren Gamber }
+\IEEEauthorblockA{\textit{Department of Mathematical Sciences} \\
+\textit{Montana State University}\\
+Bozeman, MT \\
+Lauren.Gamber@montana.edu}
+\and
+\IEEEauthorblockN{Laura Banaszewski}
+\IEEEauthorblockA{\textit{Gianforte School of Computing} \\
+\textit{Montana State University}\\
+Bozeman, MT \\
+laura.banaszewski@montana.edu}
+\and
+\IEEEauthorblockN{Mary Kate Carara}
+\IEEEauthorblockA{\textit{Department of Mathematical Sciences} \\
+\textit{Montana State University}\\
+Bozeman, MT \\
+connellymarykate@gmail.com}
+}
+
+\date{Due: November 29, 2026}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+
+\section*{Response to Reviewer Comments}
+
+\begin{enumerate}
+
+\item \done\ Page 5 keeps Vice and Vice News separate, while the captions for Figures 3 and 4 combine them. Explain the difference and its consequences. 
+
+\item \planned\ Table VII still lists fitting times as “TBD.” Report embedding generation, model fitting with cached embeddings, and total runtime separately.
+
+
+\item \done\ Figure 4 is crowded, with overlapping topic labels. Use readable interpretive labels and move the full inventory to supplementary material if necessary.
+
+
+\item \done\ The discussion proposes using average LDA topic shares in future work, although Figure 3 already uses them. Specify which analysis remains unfinished.
+
+
+\item \planned\ Provide the configuration, article assignments, topic labels, and theme matching rules needed to reproduce each principal comparison.
+
+\item \done\ Add a figure summarizing the complete research workflow, from data collection and preprocessing through modeling, evaluation, and interpretation. This will help readers follow the analysis and understand how its components connect.
+
+\end{enumerate}
+
+\begin{abstract}
+Autonomous vehicle (AV) news coverage was extensive between 2016 and 2020, but the themes it emphasized, and whether they differ across publications, remain poorly characterized. We apply two topic modeling pipelines to 7,332 AV-related articles from 25 publications in the ``All the News'' dataset~\cite{mckinley2021}: a Latent Dirichlet Allocation (LDA) baseline and BERTopic, which embeds articles with GTE-small, reduces dimensionality with UMAP, and clusters them with HDBSCAN. We evaluate both pipelines with $\bm{c_v}$ topic coherence, keyword diversity, seed stability, topic overlap, and a human review of topic labels. On the deduplicated corpus, LDA produced 40 topics with mean $\bm{c_v=0.6552}$, and BERTopic produced 70 topics with mean $\bm{c_v=0.7047}$, leaving 18.04\% of articles unassigned. BERTopic was much more stable across seeds (ARI of 0.96 and 0.98, compared with 0.32 and 0.35 for LDA), while LDA had higher keyword diversity and assigned every article. A single-reviewer human review found little to no evidence of a difference in label fit between the two models. Approved interpretive labels identify deployment, safety, litigation, and policy themes, alongside mixed and format-driven topics. Selected publication differences persist across models and coverage checks, but their magnitudes depend on topic definitions, and some LDA comparisons change across seeds. These results provide a matched comparison of how model choice changes the themes identified in AV coverage.
+\end{abstract}
+
+\begin{IEEEkeywords}
+topic modeling, BERTopic, latent Dirichlet allocation, autonomous vehicles, news media, text mining
+\end{IEEEkeywords}
+
+\section*{Introduction}
+In recent years, autonomous vehicles (AVs) have received extensive news coverage spanning technological development, safety, regulation, and commercial usage. Because news coverage shapes how the public perceives emerging technologies~\cite{christen2007media, anania2018effects}, understanding what this coverage emphasizes matters for researchers, policymakers, and the public. However, AV coverage spans many news outlets and consists of large volumes of unstructured text, making recurring themes difficult to identify. Topic modeling is a method that can identify those themes. 
+
+Recent work has applied topic modeling to AV news~\cite{kang2025unveiling}, but two questions remain open. Prior analyses pooled articles across outlets, so it
+is unknown whether publications differ in which themes they emphasize. In addition, no study has applied classical and embedding-based topic models to the same AV news corpus, so it is unclear whether the reported themes depend on the
+choice of model. We address these gaps with three research questions:
+
+\begin{itemize}
+    \item What themes characterize news coverage of autonomous vehicles from 2016 to 2020?
+    \item How does the prevalence of these themes differ across publications?
+    \item How does the choice of topic model affect the themes identified?
+\end{itemize}
+
+We apply LDA and BERTopic to 7,332 AV-related articles from 25 publications in the All the News dataset~\cite{mckinley2021}. We label every topic and compare how often each topic appears in each publication. To our knowledge, we contribute (i) the first topic-model-based comparison of AV coverage across individual publications, (ii) a matched evaluation of LDA and BERTopic on the same corpus using coherence, keyword diversity, seed stability, topic overlap, and human review, and (iii) evidence that some publication differences hold across both models, even though their sizes do not.
+
+
+\section*{Related Work}
+News media are a major source of information about emerging technologies and can shape public perceptions \cite{christen2007media}. For autonomous vehicles (AVs), this influence appears to start with the headline: Anania et al.~\cite{anania2018effects} found that participants who read positive article titles reported greater willingness to ride in a driverless vehicle than those who read negative ones.
+
+Penmetsa et al.~\cite{penmetsa2023news} measured sentiment in U.S. AV news coverage but did not identify themes. Jelinski et al.~\cite{jelinski2021undifferentiated} examined themes, but only in German coverage. Neither study applies topic modeling.
+
+Bakalos et al.~\cite{bakalos2020} studied public opinion of autonomous transportation using sentiment analysis of social media posts. This work shows how the public feels about AVs but does not identify which themes news coverage emphasizes.
+
+Topic modeling can identify those themes. Classical models such as Latent Dirichlet Allocation (LDA)~\cite{blei2003lda} represent each article as a mixture of topics and each topic as a word distribution. LDA infers topics from how words co-occur in articles. LDA assumes a bag-of-words model, meaning it forms topics without considering word order. Non-negative matrix factorization (NMF)~\cite{lee1999nmf} is another classical topic modeling technique that factors a document-term matrix. These classical models are very interpretable and inexpensive to run. However, they ignore context, and the number of topics has to be chosen in advance. 
+
+Embedding-based models instead represent articles using pretrained language models. BERTopic~\cite{grootendorst2022bertopic} is one of the most widely known embedding-based models. It embeds articles, reduces dimensionality with UMAP~\cite{mcinnes2018umap}, clusters articles with HDBSCAN~\cite{campello2013hdbscan}, and describes each cluster with class-based TF-IDF~\cite{alammar2024}. An advantage of this type of topic modeling is that the embeddings capture context, so BERTopic can group articles with similar meaning even when they use different words. Additionally, the number of topics comes from clustering. However, BERTopic assigns each article to only one topic and is more computationally expensive. 
+
+The study closest to ours is Kang et al.~\cite{kang2025unveiling}, who applied BERTopic to 11,708 AV-related news articles published between 2002 and 2021 in the ProQuest ABI/INFORM database. By analyzing paragraphs pooled across outlets, they identified 45 AV topics, showing that the AV news coverage extends beyond safety and performance to battery supply chains, regulatory uncertainty, and infrastructure. 
+
+Kang et al. pooled paragraphs from all sampled outlets, so their results do not investigate whether different publications emphasize different themes. Additionally, no study has fit classical and embedding-based topic models to the same AV news corpus. Because classical and embedding-based topic models differ in interpretability, stability, and cost, it is unclear whether the identified themes reflect model choice or the true topics of AV news coverage. 
+
+Our study addresses both gaps. We compare autonomous vehicle news themes across 25 publications and apply an LDA pipeline and a BERTopic pipeline to the same corpus of news articles.
+
+
+\section*{Data}
+Our research utilizes the ``All the News'' dataset \cite{mckinley2021}, available freely on Kaggle. We downloaded the dataset in September of 2026. The full dataset includes 2.79 million English news articles from January 2016 to April 2020. We used a regular expression to identify a subset of 7,337 articles. The subset covers 25 publications from January 1, 2016, through March 26, 2020. Each observation represents one article. The articles are copyrighted news text used for research only, and the only personal data is author bylines.
+
+% Body
+\begin{figure}[H]
+\centering
+\begin{lstlisting}
+self[- ]driving|driverless|autonomous (car|vehicle|truck|driving)|robo[- ]?taxi|waymo|tesla'?s? autopilot
+\end{lstlisting}
+\caption{Case-insensitive regular expression used to identify AV-related articles.}
+\label{fig:regex}
+\end{figure}
+
+The CSV contains 15 columns: article ID, an additional source index, date, year, month, day, author, title, article body, URL, section, publication, title match, body hits, and word count. Article bodies are the modeling input; publication and date are metadata used to interpret and compare results. There is no supervised target variable, so the data does not have labels or class distribution; topics are discovered rather than predicted.
+
+An initial audit identified missing author and section values and five duplicate article bodies, with no missing article bodies or publications. Both pipelines use the same documented article set and duplicate-handling policy: for articles with duplicate bodies, the earliest-dated article is retained, and the others are dropped, bringing the article total to 7,332. Since author and section are not used for our analysis, we retained articles missing this data. The source data label some articles ``Vice'' and others ``Vice News,'' both published by Vice Media. We count these as separate publications in the corpus summary (25 publications) and in the shared-period robustness check, but combine them into one outlet, Vice, in the publication heat maps (Figs.~\ref{fig:lda-heatmap} and~\ref{fig:BERT-heatmap}). This has three consequences. First, the Vice article count in the heat maps is the sum of the two labels, so it does not match either label on its own. Second, the Vice row is an article-weighted average of both labels, so it mainly reflects the larger one and can hide differences between them. Third, the 50-article threshold for the heat maps is applied after combining, so the 16 outlets shown are counted on the combined basis. The topic models themselves are unaffected, because publication is not a model input.
+
+We manually reviewed a random sample of 30 articles (seed 42) for relevance, boilerplate, and malformed text. Of the 30 articles, 24 were centrally relevant, five peripheral, and one not relevant. Seven contained boilerplate; four had malformed text, and two had uncertain malformed-text judgments. These categories overlap: nine articles had at least one present boilerplate or malformed-text judgment. These sample findings correct the earlier unsupported claim of a uniformly clean audit; they do not establish corpus-wide defect rates. The fitted corpus was not changed.
+
+\begin{table}[H]
+\caption{Corpus summary by publication after duplicate removal (N = 7,332 articles). Word counts are article medians.}
+\label{tab:corpus}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrcr}
+\toprule
+\textbf{Publication} & \textbf{Articles} & \textbf{\%} & \textbf{First--Last} & \textbf{Med. words} \\
+\midrule
+TechCrunch          & 1,214 & 16.6 & 2016-01--2020-03 & 433 \\
+CNBC                &   977 & 13.3 & 2016-01--2020-03 & 456 \\
+Reuters             &   854 & 11.6 & 2016-01--2020-03 & 419 \\
+The Verge           &   830 & 11.3 & 2016-01--2020-03 & 505 \\
+Mashable            &   554 &  7.6 & 2016-01--2020-03 & 403 \\
+The New York Times  &   501 &  6.8 & 2016-01--2020-03 & 1,014 \\
+Vox                 &   500 &  6.8 & 2016-01--2020-02 & 678 \\
+Axios               &   360 &  4.9 & 2017-01--2019-12 & 326 \\
+The Hill            &   353 &  4.8 & 2016-01--2020-02 & 737 \\
+Wired               &   249 &  3.4 & 2016-01--2020-03 & 614 \\
+Gizmodo             &   215 &  2.9 & 2016-01--2019-09 & 496 \\
+Business Insider    &   200 &  2.7 & 2016-02--2020-03 & 653 \\
+Other (13 pubs.)    &   525 &  7.2 & 2016-01--2020-03 & 691 \\
+\midrule
+\textbf{Total}      & \textbf{7,332} & \textbf{100} & 2016-01--2020-03 & 496 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The regular expression is shown in Fig.~\ref{fig:regex}. Table~\ref{tab:corpus}
+shows uneven coverage: the four largest publications contribute 52.9\% of
+articles, while 13 publications together contribute 7.2\%. Article length is
+right-skewed (median 496, mean 761, maximum 28{,}048 words), which motivates
+chunked embeddings.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/monthly_articles.pdf}
+\caption{Monthly AV article counts after duplicate removal (N = 7,332), stacked by publication. The four largest publications are shown separately; the remaining 21 are grouped as Other. March 2020 is a partial month (through March 26).}
+\label{fig:monthly}
+\end{figure}
+
+Monthly volume is also uneven (Fig.~\ref{fig:monthly}). Coverage peaks in 2017 and early 2018, with a maximum of 283 articles in March 2018, and then declines to roughly 100--150 articles per month. The largest peaks are split roughly evenly between the four largest publications and the remaining 21, so they reflect corpus-wide spikes rather than a single outlet. Because individual months can be dominated by a few stories, we treat short-lived topics with caution when comparing publications.
+
+For feature construction, the classical pipeline (LDA) uses unigram bag-of-words counts, whereas BERTopic uses lightly cleaned full text for embeddings and unigram counts for keywords.
+
+\section*{Methodology}
+Figure~\ref{fig:workflow} summarizes the research workflow, from data collection through interpretation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/workflow.pdf}
+\caption{Research workflow. AV-related articles are filtered from the All the News dataset and deduplicated, then modeled by two pipelines: LDA on unigram counts (blue) and BERTopic on chunked GTE-small embeddings (orange). Both pipelines are evaluated with the same metrics, human review and robustness checks, and their topics are labeled and compared across outlets to answer RQ1--RQ3. The dashed box marks the manual quality audit, which did not change the fitted corpus.}
+\label{fig:workflow}
+\end{figure*}
+
+\subsection*{Classical Pipeline (LDA)}
+The classical pipeline follows four stages \cite{qamar2024}: (1) data preprocessing, (2) document-term representation, (3) topic model fitting, and (4) topic interpretation. We tokenize article bodies, remove English and custom stopwords, and build a document-term count matrix. LDA provides an interpretable baseline through its topic-word distributions and article-level topic mixtures.
+
+Tokenization was performed by (1) merging words with apostrophes and hyphens, (2) deleting non-ASCII characters, (3) dropping words with fewer than three characters, and (4) lowercasing all words.
+
+After removing scikit-learn's English stopwords, number-only tokens, and tokens shorter than three characters, we ranked the remaining tokens by document frequency and inspected the top 100. We removed 40 reporting and filler terms (e.g., \textit{said}, \textit{told}, \textit{according}, \textit{thats}) and 10 terms that appear in 53--88\% of articles because they define the corpus (e.g., \textit{selfdriving}, \textit{autonomous}, \textit{car}, \textit{company}); the full list is in Table~\ref{tab:stopwords}. Custom stopword removal reduced the median article length from 264 to 227.5 tokens (mean 391.5 to 339.6; range 70--11,986 to 56--10,353).
+
+\begin{table}[H]
+\caption{Custom stopwords removed for the LDA pipeline, chosen from the 100 tokens with the highest document frequency.}
+\label{tab:stopwords}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.72\columnwidth}@{}}
+\toprule
+\textbf{Group} & \textbf{Terms} \\
+\midrule
+Reporting and filler (40) & said, says, say, told, according, like, just, thats, dont, did, going, think, lot, right, way, make, making, use, used, using, need, want, come, able, called, including, big, long, far, better, end, number, new, time, year, years, week, today, early, earlier \\
+\addlinespace
+Corpus-defining or generic (10) & selfdriving, autonomous, cars, car, vehicles, vehicle, company, companies, companys, technology \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Once tokenization was complete, we represented each article as unigram counts (not TF-IDF), using scikit-learn's \texttt{CountVectorizer}. We kept terms that appear in at least 5 articles (\texttt{min\_df}$=5$) and in no more than 50\% of articles (\texttt{max\_df}$=0.5$). The resulting document-term matrix had 21,528 terms and is 98.97\% sparse (221 distinct terms per article on average).
+
+Using scikit-learn's \texttt{LatentDirichletAllocation}, we fit and scored models with $K\in\{10,20,30,40,50,60,70\}$ topics using seed 42 and \texttt{max\_iter}$=20$. We selected $K=40$ by weighing $c_v$, perplexity, and diversity, and by manually reviewing selected topics. 
+
+\textbf{Model.} LDA~\cite{blei2003lda} treats each article $d$ as a mixture of $K$ topics and each topic $k$ as a distribution over the vocabulary:
+\begin{equation}
+\begin{gathered}
+\theta_d \sim \mathrm{Dir}(\alpha), \qquad \phi_k \sim \mathrm{Dir}(\eta),\\
+z_{dn} \sim \mathrm{Mult}(\theta_d), \qquad w_{dn} \sim \mathrm{Mult}(\phi_{z_{dn}}),
+\end{gathered}
+\label{eq:lda}
+\end{equation}
+where $z_{dn}$ is the topic of the $n$th word $w_{dn}$ in article $d$. An article's dominant topic is $\arg\max_k \hat{\theta}_{dk}$, where $\hat{\theta}_d$ is its inferred topic mixture.
+
+\textbf{Implementation.} We use scikit-learn's \texttt{LatentDirichletAllocation}, which approximates the posterior with batch variational Bayes (\texttt{learning\_method='batch'}). For the $K$ grid, we used \texttt{max\_iter}$=20$ and scikit-learn's default priors of $\alpha=\eta=1/K$. For the final $K=40$ model, we use \texttt{max\_iter}$=50$, $\alpha=0.1$, and $\eta=0.025$, which we chose as described under hyperparameter selection in the Experimental Design. The priors are symmetric and fixed. We compute each article's topic mixture $\hat{\theta}_d$ with the fitted model's \texttt{transform} and assign each article to its dominant topic. To check seed stability, we refit the model at seeds 7 and 21 and compared the dominant-topic assignments to the seed 42 model using the adjusted Rand index (ARI).
+
+\textbf{Rationale.} LDA is our baseline for three reasons. First, its topic-word distributions and article-level mixtures are directly interpretable. Second, unlike BERTopic, it lets an article belong to several topics, which fits news articles that often cover more than one theme. Third, it is inexpensive to run and is the standard reference model in topic-modeling comparisons, including the original BERTopic evaluation~\cite{grootendorst2022bertopic}.
+
+\subsection*{Modern Pipeline (BERTopic)}
+The modern pipeline follows five stages \cite{alammar2024, kumari2026}: (1) data preprocessing, (2) document embedding, (3) dimensionality reduction, (4) document clustering, and (5) topic representation and interpretation.
+
+\textbf{Document embedding.} GTE-small~\cite{li2023gte} accepts at most 512 tokens. We tokenize each article's full text with the model's tokenizer and split it into consecutive, non-overlapping chunks of at most 480 tokens. Each chunk is wrapped in the model's start and end tokens and embedded separately, giving chunk vectors $\mathbf{v}_{d1},\dots,\mathbf{v}_{dJ}\in\mathbb{R}^{384}$ with token counts $n_{d1},\dots,n_{dJ}$. The article embedding is the token-weighted mean of its chunk vectors, scaled to unit length:
+\begin{equation}
+\bar{\mathbf{v}}_d = \frac{\sum_{j=1}^{J} n_{dj}\,\mathbf{v}_{dj}}{\sum_{j=1}^{J} n_{dj}}, \qquad
+\mathbf{e}_d = \frac{\bar{\mathbf{v}}_d}{\lVert\bar{\mathbf{v}}_d\rVert_2}.
+\label{eq:pooling}
+\end{equation}
+The model revision is pinned, and embeddings are cached so that every configuration uses identical vectors.
+
+\textbf{Reduction and clustering.} UMAP~\cite{mcinnes2018umap} reduces the embeddings to 5 dimensions (cosine metric, \texttt{min\_dist}$=0$), because density-based clustering degrades in high dimensions. HDBSCAN~\cite{campello2013hdbscan} then clusters the reduced vectors (Euclidean metric, \texttt{min\_samples}$=10$, excess-of-mass cluster selection). HDBSCAN infers the number of topics from the data and places articles that fit no dense cluster in an outlier class ($-1$) instead of forcing them into a topic.
+
+\textbf{Topic representation.} To describe each topic, BERTopic concatenates the articles assigned to a cluster $c$ into one class document and scores each term $t$ with class-based TF-IDF~\cite{grootendorst2022bertopic}:
+\begin{equation}
+W_{t,c} = \mathrm{tf}_{t,c}\cdot\log\!\left(1+\frac{A}{f_t}\right),
+\label{eq:ctfidf}
+\end{equation}
+where $\mathrm{tf}_{t,c}$ is the frequency of $t$ in class $c$ (normalized by the class's total term count), $f_t$ is the frequency of $t$ across all classes, and $A$ is the average number of terms per class. A topic's keywords are its ten highest-weighted terms. Counts use unigrams, English stopwords removed, from a fixed vocabulary learned once from the individual articles with \texttt{min\_df}$=5$: a term must appear in at least five articles. Learning the vocabulary before concatenation keeps the threshold defined over articles rather than over class documents, and the same vocabulary is reused across configurations. Keyword tokenization matches the reference corpus used for coherence, so every topic term can be scored.
+
+\textbf{Selected configuration.} We compared UMAP neighbor counts of 15 and 30 with HDBSCAN minimum cluster sizes of 25, 50, and 100. After reviewing coherence, topic sizes, keywords and representative articles, we selected 30 neighbors and a minimum cluster size of 25 at seed 42. We then reviewed the resulting 70 labels.
+
+\subsection*{Implementation Environment}
+Both pipelines run in Python 3.13, with dependency versions pinned by a \texttt{uv} lockfile: bertopic 0.17.4, sentence-transformers 6.1.0, umap-learn 0.5.12, hdbscan 0.8.44, scikit-learn 1.9.1, and gensim 4.4.0 (used for $c_v$ coherence). Experiments run on an Apple-silicon Mac under macOS; GTE-small embeddings are computed on the GPU through PyTorch's Metal Performance Shaders (MPS) backend, and all other stages run on the CPU. Code, the corpus manifest, and run outputs are available at \url{https://github.com/laurengamber/DataMiningProject}.
+
+\section*{Experimental Design}
+\begin{enumerate}
+    \item \textbf{Select configurations and label topics.} We considered $c_v$ coherence~\cite{roder2015coherence}, keyword diversity, topic sizes, keywords, and representative articles when selecting one configuration per pipeline. After selecting the configurations, we wrote and approved an interpretive label for each of the 110 topics. The human evaluation sample was drawn before the labels were finalized, and these articles and their duplicate copies were excluded from label development and from the example articles in Table~\ref{tab:selected-topics}.
+        \item \textbf{Human evaluation.} To choose articles for the human evaluation, we took a random sample of 100 articles (seed 42) from the 6,009 articles that BERTopic assigned to a topic, so every sampled article has a topic label under both models. For each article, one reviewer rated how well the label of its assigned topic describes the article on a 1--5 scale (Table~\ref{tab:label-scale}), separately for each model, for a total of 200 ratings. 
+        Since each article is rated under both models, we compare the two models with an ordinal logistic mixed model of rating on model, with a random intercept for each article and BERTopic as the reference category. The random intercept accounts for some articles being easier to label than others, so the model compares the two labels for the same article.
+    \item \textbf{Compare topics across publications.} For each pipeline, we calculated the proportion of each publication's articles assigned to each topic. Heat maps and representative articles identify shared themes and differences in thematic emphasis. We report publication sample sizes, include BERTopic's unassigned category, and interpret differences descriptively, considering unequal date coverage.
+    \item \textbf{Compare pipeline outputs.} We compared coherence, keyword diversity, seed stability, topic overlap, human ratings, and computational cost (wall-clock fitting time on the hardware described above). We also examined whether both methods support similar conclusions about publication differences, accounting for differences in topic granularity. Success means identifying article-supported themes, characterizing their prevalence across publications, and explaining how these findings depend on the model.
+    \item \textbf{Assess robustness.} We repeated selected configurations at seeds 7 and 21 and examined all six BERTopic configurations. A coverage-based restriction to 2016--2018 retained 4,931 articles from 11 publications with at least 20 articles in each year. This comparison restricts existing assignments. Unlike the heat maps, this check keeps Vice and Vice News separate (see Data), so the 20-articles-per-year rule is applied to each label on its own, and its results for either label are not directly comparable with the combined Vice row in Figs.~\ref{fig:lda-heatmap} and~\ref{fig:BERT-heatmap}.
+\end{enumerate}
+
+\textbf{Hyperparameter selection.} For the classical pipeline, we chose a $K$ of 40 during previous exploratory work. For this progress report, we explored configuration choices for \texttt{max\_iter}, the document-topic prior ($\alpha$), and the topic-word prior ($\eta$).
+
+To select a value for \texttt{max\_iter}, we fit LDA with $K=40$ at seed 42 with a \texttt{max\_iter} of 10, 25, 50, 100, and 200, and evaluated the training perplexity for each (3451.6, 3283.9, 3240.8, 3223.7, and 3216.6, respectively). We select the smallest value after which more iterations changed perplexity by less than 1\%, as such a small change indicates convergence. From 50 iterations to 100 iterations, we observed a decrease in perplexity of 0.53\% (3240.8 to 3223.7), indicating that a \texttt{max\_iter} of 50 is sufficient.
+
+To select $\alpha$ and $\eta$, we fixed $K = 40$, \texttt{max\_iter} $= 50$, and the random seed at 42. We tuned the two priors one at a time, holding the other fixed, and evaluated each of the values $\{0.01, 0.025, 0.1, 0.5, 1.0\}$. For each fitted model, we extracted the top 10 terms of every topic and scored the model on coherence ($c_v$), keyword diversity, perplexity, and mean dominant-topic probability (Table~\ref{tab:priors}). We used coherence as our main criterion. When coherence was close to tied, we used keyword diversity and mean dominant-topic probability to make the decision. Mean dominant-topic probability matters for our analysis because we assign each article to its highest-probability topic and compare these assignments with BERTopic. Perplexity was reported but not used for selection, since it correlates poorly with human judgments of topic quality~\cite{chang2009tealeaves} and was computed on the training data.
+
+For the document-topic prior, we selected $\alpha = 0.1$. Coherence was effectively tied across $\alpha \in [0.01, 0.5]$ (0.650 to 0.657) and fell only at $\alpha = 1.0$, the largest value scikit-learn permits. Within this range, larger values of $\alpha$ increased keyword diversity but decreased the mean dominant-topic probability. We chose $\alpha = 0.1$ as a compromise. Compared with the two smaller values, it has slightly higher coherence and diversity and only slightly lower mean dominant probability (0.438 compared with 0.452 at $\alpha = 0.01$). In contrast, $\alpha = 0.5$ improved keyword diversity (0.710 to 0.748) but reduced the mean dominant probability from 0.438 to 0.361.
+
+For the topic-word prior, we selected $\eta = 0.025$, which is also the scikit-learn default of $1/K$. With $\alpha$ fixed at 0.1, coherence was highest at this value ($c_v = 0.655$) and declined for larger $\eta$ (0.642 at $\eta = 0.1$, 0.600 at $\eta = 0.5$, and 0.578 at $\eta = 1.0$). Larger values of $\eta$ increased the mean dominant-topic probability (from 0.438 to 0.618) and, up to $\eta = 0.5$, keyword diversity, but both gains came with lower coherence. Our final LDA model therefore uses $K = 40$, $\alpha = 0.1$, $\eta = 0.025$, and \texttt{max\_iter} $= 50$.
+
+\begin{table}[ht]
+\centering
+\caption{LDA prior tuning ($K=40$, 50 iterations, seed 42). Each prior was varied with the other fixed (top: $\eta=0.025$; bottom: $\alpha=0.1$). Coherence is mean $c_v$ over topics; diversity is the fraction of unique terms among the top 10 terms of all topics; dominant probability is the mean over articles of the highest topic probability; perplexity is on the training data. Selected values are in bold.}
+\label{tab:priors}
+\footnotesize
+\begin{tabular}{llrrrr}
+\toprule
+Prior & Value & $c_v$ & Diversity & Perplexity & Dom.\ prob. \\
+\midrule
+$\alpha$ & 0.01  & 0.650 & 0.695 & 3279 & 0.452 \\
+         & 0.025 & 0.652 & 0.705 & 3241 & 0.450 \\
+         & \textbf{0.1} & \textbf{0.655} & \textbf{0.710} & \textbf{3246} & \textbf{0.438} \\
+         & 0.5   & 0.657 & 0.748 & 3378 & 0.361 \\
+         & 1.0   & 0.636 & 0.787 & 3458 & 0.293 \\
+\midrule
+$\eta$   & 0.01  & 0.650 & 0.708 & 3304 & 0.435 \\
+         & \textbf{0.025} & \textbf{0.655} & \textbf{0.710} & \textbf{3246} & \textbf{0.438} \\
+         & 0.1   & 0.642 & 0.743 & 3319 & 0.459 \\
+         & 0.5   & 0.600 & 0.815 & 3626 & 0.578 \\
+         & 1.0   & 0.578 & 0.720 & 3937 & 0.618 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Data splitting.} Because the goal is to describe a fixed corpus rather than to predict labels, the final models were fit on all 7,332 articles. An exploratory 80/20 split, drawn within each publication/year group with seed 42, gave 5,866 training and 1,466 held-out articles, and ten single-article groups remained in training. Vocabularies and models were fit on training articles only, with fixed settings and cached pretrained embeddings. We computed held-out perplexity for LDA, $c_v$ against the same held-out reference for both pipelines, and held-out topic assignments using each model's \texttt{transform}. However, configuration and stopword development preceded the split and used the full corpus. This is not untouched final-test performance, and near-duplicate stories may cross partitions. The separate 100-article human sample evaluates within-corpus article--label fit.
+
+\textbf{Coherence.} We measure topic coherence with $c_v$~\cite{roder2015coherence}, computed with gensim's \texttt{CoherenceModel}, using each topic's ten highest-weighted unigrams. Word and word-pair probabilities are estimated from a boolean sliding window of 110 tokens over a reference corpus. Each top word is represented by a vector of its normalized pointwise mutual information (NPMI) with all ten top words, and a topic's $c_v$ is the mean cosine similarity between each word's vector and the vector of the full top-word set (indirect confirmation). Both pipelines use the same reference corpus: every modeled article, stripped of non-alphanumeric characters, lowercased, and tokenized with scikit-learn's English-stopword analyzer. Top words missing from the reference vocabulary are dropped before scoring, and BERTopic's outlier class ($-1$) is excluded. Per-topic values and their mean are saved, and all top words in both selected models were covered by the reference vocabulary.
+
+\textbf{Topic alignment.} To compare topics across pipelines, we represent each topic by the set of its ten highest-weighted terms. For every pair of an LDA topic $A$ and a BERTopic topic $B$, we compute the Jaccard similarity
+\begin{equation}
+J(A,B) = \frac{|A\cap B|}{|A\cup B|},
+\label{eq:jaccard}
+\end{equation}
+
+which ranges from 0 (no shared terms) to 1 (identical term sets). BERTopic's outlier class is excluded. The resulting heat map and best keyword matches are saved as supporting material. Shared article assignments provide a separate comparison of topic boundaries in Fig.~\ref{fig:split-merge}.
+
+
+\section*{Results}
+In this section, we present the results for each of our three research questions. The results for the fitted models, publication comparisons, robustness checks, and exploratory split are final for the selected configurations. The human review is based on a single reviewer, so it is a limited check of label fit.
+
+\subsection*{Topic Structure and Themes (RQ1)}
+
+\input{tables/lda_table.tex}
+
+Table~\ref{tab:lda-topics} lists the 40 LDA topics, ordered by the number of articles for which each is the dominant topic. Because LDA assigns every article a topic, there are no outliers, unlike BERTopic, so the counts sum to all 7,332 articles. The largest topic (topic 0: \textit{driving, driver, road}) holds 9.3\% of articles, and the smallest holds 0.3\%. The largest topics cover general driving and safety, sensing hardware, the Uber/Waymo litigation, and Uber's testing and crash. Dominant-topic counts and average topic shares differ because most articles are mixtures. In fact, 68.71\% of articles have a maximum topic probability below 0.5.
+
+\input{tables/BERT_table.tex}
+
+Table~\ref{tab:BERTopics} lists the 70 BERTopic topics. BERTopic leaves 1,323 articles (18.0\%) unassigned, which is larger in count than any single topic. The largest assigned topics are Tesla (7.3\%), Waymo (6.0\%), and the Uber/Waymo litigation (4.6\%). BERTopic topics are narrower than LDA's and are often tied to a single company or event, such as Cruise, Apple's Project Titan, or the Tempe crash.
+
+To describe each topic, we reviewed its keywords and representative articles and gave it an interpretive label. Table~\ref{tab:selected-topics} shows four themes that both models recover. Both models find a Waymo deployment topic (LDA 35 with 211 articles; BERTopic 1 with 438 articles), but the BERTopic version is about twice as large and covers Waymo's development as well as its Phoenix service. Both models also find the Uber/Waymo trade-secret litigation, with similar sizes (409 and 334 articles). Congressional legislation also appears in both models, but the LDA topic is larger (131 compared with 85 articles). The top keyword of LDA 4 is \textit{hill}, which suggests this topic partly captures The Hill's own coverage. Additionally, both models assign the same 27 articles to Hill.TV's \emph{Boundless} interview coverage, which is a recurring program format.
+
+Most topics fall into six groups: company deployment and strategy (e.g., Waymo, Cruise, Ford/Argo, Apple), safety incidents and investigations (e.g., the Tempe crash, NTSB, Autopilot crashes), regulation and policy (e.g., federal safety rules, congressional legislation, California DMV permits), legal disputes, sensing and computing hardware (e.g., lidar, Intel/Mobileye, Nvidia), and mobility services (e.g., ride-hailing, delivery, trucking, cities). However, some topics are driven by format or source rather than content. These include conversational transcripts (LDA 37; BERTopic 4), newsletters and roundups (BERTopic 13, 22, 60, and 64), and a cluster of leftover HTML code (BERTopic 47: \textit{pm, iframe, var}), which matches the malformed text we found in the corpus audit.
+
+
+\begin{table*}[t]
+\centering
+\caption{Selected interpretive labels, counts, top keywords and representative articles. LDA names annotate unchanged classical topics; BERTopic names come from the selected modern label table. Examples are outside the human review sample. Complete inventories remain supporting material.}
+\label{tab:selected-topics}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lp{0.40\textwidth}rlc}
+\toprule
+Model/topic & Interpretive label & Articles & Keywords & Example \\
+\midrule
+LDA 35 & Waymo driverless-service rollout & 211 & waymo, waymos, phoenix & \cite{example2340111} \\
+BERTopic 1 & Waymo autonomous-driving development and deployment & 438 & waymo, waymos, krafcik & \cite{example546719} \\
+LDA 7 & Uber-Waymo trade-secret litigation & 409 & uber, levandowski, waymo & \cite{example61037} \\
+BERTopic 2 & Uber-Waymo trade-secret litigation & 334 & levandowski, uber, waymo & \cite{example1341648} \\
+LDA 4 & Congressional AV legislation & 131 & hill, house, senate & \cite{example1861945} \\
+BERTopic 20 & Congressional AV legislation & 85 & legislation, senate, safety & \cite{example2490394} \\
+LDA 1 & Hill.TV Boundless technology interview coverage & 27 & boundless, aired, smart & \cite{example1819183} \\
+BERTopic 67 & Hill.TV Boundless technology interview coverage & 27 & boundless, aired, hilltvs & \cite{example1814127} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection*{Publication Differences (RQ2)}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/heatmap_lda_column.pdf}
+\caption{Average LDA topic proportions by publication ($K = 40$, N = 7,332). Each cell is the mean topic share of that publication's articles; article counts are in parentheses. Only the 16 publications with at least 50 articles are shown, and Vice and Vice News are combined into one outlet (see Data).}
+\label{fig:lda-heatmap}
+\end{figure}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/heatmap_BERT_column.pdf}
+\caption{BERTopic topic prevalence by publication for the 15 largest of the 70 topics, plus topics 15, 18, and 20, which are discussed in the text (N = 7,332). Rows are ordered by topic size. Each cell is the percentage of that publication's articles assigned to the topic; article counts are in parentheses. BERTopic gives each article a single topic, so this is a share of articles, not an average topic proportion. The 1,323 outlier articles (18\%) and the topics not shown count toward each publication's total but are not plotted, so columns sum to less than 100\%. Only the 16 publications with at least 50 articles are shown, and Vice and Vice News are combined into one outlet (see Data). All 70 topics are shown in Fig.~\ref{fig:BERT-heatmap-full}.}
+\label{fig:BERT-heatmap}
+\end{figure}
+
+Figures~\ref{fig:lda-heatmap} and~\ref{fig:BERT-heatmap} show topic prevalence for the 16 publications with at least 50 articles. Fig.~\ref{fig:BERT-heatmap} shows the largest BERTopic topics and those discussed below; all 70 are in Supplementary Fig.~\ref{fig:BERT-heatmap-full}. The two figures use different measures. LDA cells are mean topic shares, and BERTopic cells are the percentage of an outlet's articles assigned to each topic, with outliers included in the denominator. Cells are comparable within a figure but not directly between figures.
+
+Both models show the same two strongest concentrations. The Hill focuses on congressional politics (LDA 4; BERTopic 15) and federal safety regulation (LDA 2; BERTopic 18 and 20). BuzzFeed News gives the Uber/Waymo litigation a larger share of its coverage than any other outlet (LDA 7; BERTopic 2).
+
+Beyond these, the LDA heat map shows few strong concentrations: most topics take a small to moderate share of every outlet, since averaging topic mixtures spreads each outlet's coverage across many topics. The general driving topic appears in nearly every outlet, and outlet differences are moderate, such as Reuters' emphasis on China and chipmakers and TechCrunch's on sensing hardware. The BERTopic heat map is sparser, with sharper concentrations. Some reflect content, such as Tesla coverage at CNBC, CNN, and Gizmodo. Others reflect publication format: Wired's weekly transportation roundups, conversational transcripts at Vox and Vice, and newsletter formats at The New York Times. Several of these format topics are small and appear only in Fig.~\ref{fig:BERT-heatmap-full}. These format-driven clusters describe how outlets package articles, not which AV themes they emphasize.
+
+Figure~\ref{fig:publication-examples} shows four illustrative comparisons using dominant-topic shares. Each share uses all of the outlet's articles as the denominator, so BERTopic outliers count against the share. Two comparisons agree in direction across both models. The Verge gives Waymo a larger share of its coverage than TechCrunch (6.14\% compared with 3.05\% for LDA; 9.28\% compared with 7.00\% for BERTopic), and Vox gives the Uber/Waymo litigation a larger share than Reuters (9.40\% compared with 5.04\%; 8.80\% compared with 4.33\%). The other two comparisons agree that the outlet emphasizes the theme, but the sizes are very different between models. The Hill's congressional share is 33.99\% under LDA but 8.22\% under BERTopic, and Wired's urban-mobility share is 14.06\% compared with 2.01\%. The Hill difference comes from topic breadth. About 120 of the 131 articles in LDA 4 come from The Hill, while BERTopic divides this coverage between congressional politics (15), legislation (20), and safety guidelines (18). These are illustrative corpus comparisons, not rankings of all outlet output. The large gaps also show that one model's estimate of how much an outlet emphasizes a theme should not be read as an exact number.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{../code/modern-methods/Results/robustness/2026-11-26/report_selection/publication_examples.pdf}
+\caption{Dominant-topic shares for four illustrative themes. Shares use all corpus articles from each publication, including BERTopic outliers; $n$ gives the publication denominator. Panels share a percentage scale, but topic breadth differs across models. The Vox--Reuters litigation ordering reverses under LDA seed 7.}
+\label{fig:publication-examples}
+\end{figure*}
+
+\subsection*{Model Comparison (RQ3)}
+Table~\ref{tab:model-comparison} compares the two selected models on the same articles. BERTopic has higher mean coherence (0.7047 compared with 0.6552), but it excludes its 1,323 outliers from the topic metrics. LDA has higher keyword diversity (0.7100 compared with 0.6514) and assigns every article. However, the diversity comparison is not exact, because LDA removes 50 custom stopwords that BERTopic keeps.
+
+\begin{table}[ht]
+\centering
+\caption{Selected models on the same 7,332 articles. BERTopic excludes the outlier class from topic metrics. All top words are covered by the common coherence reference.}
+
+\label{tab:model-comparison}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Measure & LDA & BERTopic \\
+\midrule
+Topics & 40 & 70 \\
+Assigned articles & 7,332 & 6,009 \\
+Mean $c_v$ & 0.6552 & 0.7047 \\
+Keyword diversity & 0.7100 & 0.6514 \\
+Seed-7 ARI & 0.3230 & 0.9614 \\
+Seed-21 ARI & 0.3469 & 0.9760 \\
+Human fit, odds ratio & 0.918 [0.536, 1.573] & 1 (ref.) \\
+Fit time, wall clock (min) & \textcolor{red}{TBD} & \textcolor{red}{TBD} \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\raggedright ARI uses all 7,332 articles for LDA, but only the 5,697/5,678 assigned in both runs for BERTopic at seeds 7/21. BERTopic outlier-status agreement is 91.04\%/91.13\%; the ARIs therefore have different evaluation populations. Human reviewer fit is an ordinal logistic mixed model odds ratio of a higher rating; see Table~\ref{tab:polr}.
+\end{table}
+
+The biggest difference between the models is stability. BERTopic's assignments are nearly identical across seeds (ARI of 0.96 and 0.98 for articles assigned in both runs, with 91\% agreement on which articles are outliers), while LDA's assignments only agree moderately (ARI of 0.32 and 0.35). This makes sense given how weak LDA's assignments are. The mean dominant probability is 0.438, so a small change in an article's topic mixture can change which topic is highest. BERTopic's stability is partly by design, since the embeddings are cached and only the UMAP step changes with the seed.
+
+Figure~\ref{fig:split-merge} shows that the models draw topic boundaries differently. LDA topic 3 (Uber testing and crash, 356 articles) is split among several BERTopic event topics: the Tempe crash (68), the California permit dispute (66), the testing restart (57), and the NTSB investigation (30), with 61 articles unassigned. Going the other way, BERTopic's Tesla topic (538 articles) combines LDA's Tesla product topic (227) and its Autopilot crash investigation topic (152). This means BERTopic separates events within one company's story, but it can also combine different themes about the same company. More topics do not imply finer distinctions everywhere.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{../code/modern-methods/Results/robustness/2026-11-26/report_selection/topic_split_merge.pdf}
+\caption{Cross-model article overlap. Panel A partitions all 356 articles in LDA topic 3 across BERTopic destinations, including 61 unassigned articles. Panel B partitions all 538 articles in BERTopic topic 0 across LDA topics. The panels have different denominators and count scales. Article overlap describes topic boundaries, not model accuracy or causal flow.}
+\label{fig:split-merge}
+\end{figure*}
+
+\subsection*{Robustness and Exploratory Split}
+The Waymo and litigation directions in Fig.~\ref{fig:publication-examples} persist across all six BERTopic configurations and in the shared-period subset (2016--2018, 4,931 articles from 11 publications with at least 20 articles in each year). For LDA, the Waymo direction persists at seeds 7 and 21, although the matched topics are broader. However, the litigation ordering reverses at seed 7 (4.20\% for Vox compared with 4.45\% for Reuters), so the Vox and Reuters comparison depends on the seed. The shared-period restriction preserves the large model differences for The Hill and Wired, so these differences are not caused by unequal date coverage.
+
+In the exploratory 80/20 split, held-out-reference $c_v$ is 0.6130 for LDA and 0.6337 for BERTopic, which is a smaller gap than on the full corpus. LDA's held-out perplexity is 6,922.24, which is not comparable with the training perplexities in Table~\ref{tab:priors}. BERTopic leaves 30.97\% of held-out articles unassigned, compared with 23.37\% in training, so it assigns new articles to topics less often than training articles. Since configuration and stopword development used the full corpus, these results are robustness checks rather than true test-set performance.
+
+The full BERTopic heat map is in Supplementary Fig.~\ref{fig:BERT-heatmap-full}. Complete topic inventories, the Jaccard matrix, seed and configuration matching, and split results are saved with the analysis in the project repository.
+
+\subsection*{Human Review of Label Fit}
+To assess how well the topic labels describe individual articles, one reviewer manually reviewed a sample of articles and their topics. To choose the articles to review, a random sample of 100 articles (seed 42) was taken from the 6,009 articles that BERTopic assigned to a topic. Every sampled article has a topic label under both models, so the analysis included 200 ratings from 100 articles: 100 LDA ratings and 100 BERTopic ratings. For each article, the reviewer rated the label of the article's assigned topic under each model using the five-point scale in Table~\ref{tab:label-scale}.
+
+We modeled the combined ratings with an ordinal logistic regression with a mixed effect of article, with method as the only covariate and BERTopic as the reference category (Table~\ref{tab:polr}). The odds ratio for LDA was 0.918 (95\% CI: 0.536--1.573, $p = 0.756$). This means the odds that an LDA label received a higher rating were essentially the same as for a BERTopic label, after accounting for article ID. The confidence interval contains an odds ratio of 1, so there is little to no evidence of a difference in ratings between the two models. 
+
+The thresholds describe the rating distribution for a typical article. Exponentiated, each threshold gives the odds that a BERTopic label is rated at or below that score. Converting these odds to probabilities, about 61\% of BERTopic labels are expected to score a 4 or 5, 33\% a 3, and 6\% a 1 or 2. The probabilities for LDA are within about two percentage points of these (59\%, 35\%, and 7\%). Ratings therefore support the topic labels as reasonable descriptions of most articles, although about a third of labels only describe part of the article. Since these ratings come from a single reviewer, we cannot measure agreement between reviewers, and the results reflect one person's judgment.
+
+\input{tables/HumanReview_Rubric}
+
+\input{tables/polr_table}
+
+\section*{Discussion}
+\textbf{Themes in AV news coverage (RQ1).} In our corpus, AV news coverage focuses mostly on specific companies and events rather than on the technology in general. Both models find topics on company deployment, the Uber/Waymo trade-secret case, Uber's testing program and the 2018 Tempe crash, Tesla's Autopilot, federal and congressional policy, and sensing and computing hardware. Broader social themes only appear as small topics, such as ethics (BERTopic 54, 33 articles), jobs (LDA 25), and public opinion surveys (BERTopic 59). One possible reason is the makeup of the corpus. Four technology outlets (TechCrunch, The Verge, Mashable, and Wired) contribute 39\% of the articles, and our regular expression matches company and product names such as \textit{Waymo} and \textit{Autopilot}.
+
+\textbf{Comparison to prior work.} Our themes partly overlap with the 45 topics found by Kang et al.~\cite{kang2025unveiling}. Like Kang et al., we find coverage of regulation and infrastructure (e.g., LDA 2 and 28; BERTopic 16, 18, and 53). However, we do not find a distinct battery supply chain topic. The closest topics are small electric vehicle and charging topics (LDA 5; BERTopic 55). This difference may come from differences between the two studies. Kang et al. focused on battery technology, modeled paragraphs rather than full articles, covered 2002 to 2021, and used a business database. Modeling paragraphs can pick up secondary themes that an article-level model would absorb into the article's main story.
+
+\textbf{Publication differences (RQ2).} Publications share most themes, but they differ in what they emphasize. The best-supported differences appear under both models: The Hill's focus on Congress and federal regulation, BuzzFeed News's focus on the Uber/Waymo case, and The Verge's focus on Waymo compared with TechCrunch. The Waymo comparison also holds across all BERTopic configurations, LDA seeds, and the shared-period subset. The Vox and Reuters litigation comparison reverses at one LDA seed, so it is less certain. The sizes of these differences are also not robust. For example, The Hill's congressional share is about four times larger under LDA than under BERTopic.
+
+Several things other than editorial focus could cause these differences. First, date coverage is unequal (for example, Axios only contributes articles from 2017 to 2019), although the shared-period check partly addresses this. Second, house formats such as transcripts, newsletters, and Hill.TV segments can form their own topics. Third, words that identify a source, such as \textit{hill}, \textit{nyt}, and \textit{crunch}, can lead a model to group articles by outlet rather than by content. Finally, longer articles, such as those in The New York Times, tend to mix more themes. Because of this, our comparisons describe what kinds of AV stories each outlet published in this dataset. They do not measure framing, tone, or bias.
+
+\textbf{Influence of model choice (RQ3).} The choice of model changed topic granularity, coverage, and stability more than it changed which broad themes appeared. BERTopic's embeddings and density-based clustering produce narrow topics tied to specific events or companies, and these topics are coherent and stable. However, HDBSCAN leaves 18\% of articles unassigned (31\% of held-out articles), and the embeddings also pick up on writing style, which creates format-driven topics. LDA covers every article and represents articles as mixtures, but its dominant-topic assignments are weak and change across seeds. Neither model is better overall. BERTopic is better for identifying specific storylines, while LDA is better for describing how all of the articles spread across broader themes. The human review did not find a difference between the models. One takeaway is that publication comparisons from a single topic model should be checked with a second model or several seeds before the differences are reported.
+
+\textbf{Failure cases.} Some topics reflect problems in the data rather than real themes. BERTopic 47 groups articles that contain leftover HTML code, and LDA 1 and BERTopic 67 both isolate the same 27 Hill.TV segments. The top keyword of LDA 4 shows that a source name can drive a topic. Additionally, BERTopic's outlier class is larger than any single topic, so every BERTopic prevalence estimate leaves out a large share of coverage that we have not examined.
+
+\textbf{Generalization and future work.} Our results describe 25 English-language outlets in one dataset from January 2016 to March 2020, selected with a regular expression. They may not apply to local or non-English news, other platforms, or coverage after 2020. Since only one reviewer rated the labels, conclusions about how well the labels fit articles reflect one person's judgment. Future work could refit the models after removing boilerplate, filtering for relevance, and handling near-duplicates. Two analyses remain unfinished. First, Fig.~\ref{fig:lda-heatmap} already summarizes LDA by average topic shares, but the four pairwise comparisons in Fig.~\ref{fig:publication-examples}, and their seed and shared-period checks, use only dominant-topic shares. Repeating those comparisons with average shares would show whether the Vox--Reuters reversal at seed 7 comes from LDA's weak dominant-topic assignments rather than from the topics themselves. Second, we have not yet reported BERTopic's outlier rate for each publication, so we do not know whether some outlets lose more of their coverage to the outlier class than others.
+
+\section*{Limitations and Responsible Use Considerations}
+\textbf{Sampling and representation.} The corpus may not represent all AV news coverage. Keyword filtering may omit relevant articles or retain irrelevant ones, while news outlets' stories may overrepresent particular themes. In our 30-article audit, one article was not relevant and five were only peripheral. Unequal publication sizes and date coverage limit comparisons, especially for publications with few articles. The four largest publications contribute 52.9\% of articles, while 13 publications together contribute 7.2\%, so our heat maps only show the 16 publications with at least 50 articles. Major news events may also produce temporary concentrations of coverage that do not reflect sustained thematic emphasis.
+
+\textbf{Unequal performance across publications.} The models may not fit every outlet equally well. Transcripts, newsletters, and roundups form their own format-driven topics, and BERTopic's outlier rate may differ between outlets. We have not yet reported the outlier rate for each publication (see Discussion). Additionally, LDA's dominant-topic summaries simplify articles that cover several themes, which affects outlets with longer articles more.
+
+\textbf{Measurement and construct validity.} A topic is a pattern of words or embeddings, not necessarily a theme, and our interpretive labels are our own judgments. Coherence is an automatic measure that only approximates how interpretable a topic is. Keyword diversity is not directly comparable between the models, since only LDA removed custom stopwords. BERTopic's embeddings, chunk pooling, and clustering settings may also affect topic boundaries and leave articles unassigned. Our human review uses one reviewer from the team that wrote the labels and only 100 articles, so we cannot measure agreement between reviewers, and it is a limited, subjective assessment.
+
+
+\textbf{Potential misuse.} Our outlet comparisons could be misread as measures of bias or quality, or used to rank news organizations. These comparisons are descriptive, depend on how topics are defined, and do not measure tone or accuracy.
+
+
+\section*{Conclusion}
+In this project, we applied an LDA baseline and BERTopic to 7,332 AV news articles from 25 publications. AV news coverage from 2016 to early 2020 focused on company deployment, the Uber/Waymo litigation, the Tempe crash and the regulation that followed, Tesla's Autopilot, federal and congressional policy, and sensing and computing hardware. Topics on ethics, jobs, and public opinion were small. Publications share these themes but differ in what they emphasize. Several differences, such as The Hill's focus on Congress and The Verge's focus on Waymo, appear under both models. However, the size of these differences depends on the model, and one LDA comparison reverses across seeds. The two models agree on the major themes but differ in granularity, coverage, and stability. BERTopic has higher coherence and is more stable but leaves 18\% of articles unassigned, while LDA assigns every article, but its dominant-topic assignments change across seeds. The single-reviewer human review found little to no evidence of a difference in label fit. Our main recommendation is that publication comparisons from one topic model should be checked with another model or several seeds. 
+
+
+
+\clearpage
+\section*{References}
+\printbibliography[heading=none]
+
+\clearpage
+\onecolumn
+\section*{Supplementary Material}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{figures/heatmap_BERT_full_supp.pdf}
+\caption{BERTopic topic prevalence by publication for all 70 topics (N = 7,332), ordered by topic size. Cells are defined as in Fig.~\ref{fig:BERT-heatmap}: the percentage of each publication's articles assigned to the topic, with article counts in parentheses. The 1,323 outlier articles count toward each publication's total but are not plotted. Only the 16 publications with at least 50 articles are shown, and Vice and Vice News are combined into one outlet (see Data).}
+\label{fig:BERT-heatmap-full}
+\end{figure}
+
+\end{document}
+

@@ -168,13 +168,15 @@ BERT_table <- BERT_assign %>%
 BERT_table %>%
   select(Topic, Label, Articles, `% of articles`, `Avg strength`) %>%
   kable(format = "latex", booktabs = TRUE, linesep = "", position = "H",
-        col.names = c("Topic", "Label", "Articles", "% docs", "Strength"),
-        caption = "BERTopic topics and sizes. Strength is mean HDBSCAN membership strength, not a calibrated assignment probability.",
+        col.names = c("Topic", "Label", "Articles", "% docs", "Avg prob."),
+        caption = "BERTopics and sizes",
         label = "BERTopics") %>%
   column_spec(2, width = "3.8cm") %>%
   kable_styling(font_size = 7) %>%
   writeLines("BERT_table.tex")
+```
 
+```{r}
 # Publication heatmap 
 BERT_pub_shares <- BERT_assign %>%
   mutate(article_id = as.character(article_id)) %>%
@@ -212,3 +214,65 @@ ggsave("heatmap_BERT_column.pdf", BERT_heatmap_col, width = 3.5, height = 5.8)
 
 ```
 
+```{r}
+N_TOPICS <- 15   # largest topics to show in the main figure
+
+short_labels <- character(0)
+
+topic_sizes <- BERT_assign %>%
+  filter(topic_id != -1) %>%
+  count(topic_id, name = "topic_n")
+
+top_ids <- topic_sizes %>%
+  slice_max(topic_n, n = N_TOPICS, with_ties = FALSE) %>%
+  pull(topic_id)
+
+BERT_pub_shares <- BERT_assign %>%
+  mutate(article_id = as.character(article_id)) %>%
+  inner_join(corpus %>%
+               transmute(article_id = as.character(article_id), publication),
+             by = "article_id") %>%
+  mutate(publication = if_else(publication == "Vice News", "Vice", publication)) %>%
+  add_count(publication, name = "n_pub") %>%
+  filter(n_pub >= 50) %>%
+  mutate(publication = str_c(publication, " (", n_pub, ")")) %>%
+  count(publication, topic_id) %>%
+  group_by(publication) %>%
+  mutate(share = 100 * n / sum(n)) %>%   # denominator includes outliers
+  ungroup() %>%
+  complete(publication, topic_id, fill = list(n = 0, share = 0)) %>%
+  filter(topic_id != -1) %>%             # don't plot the outlier row
+  left_join(BERT_labels, by = "topic_id") %>%
+  left_join(topic_sizes, by = "topic_id") %>%
+  mutate(label_short = coalesce(unname(short_labels[as.character(topic_id)]), Label),
+         topic_name  = str_c(topic_id, ": ", str_trunc(label_short, 25)),
+         topic_name  = fct_reorder(topic_name, topic_n))   # largest topic at the top
+
+BERT_heatmap_col <- ggplot(filter(BERT_pub_shares, topic_id %in% top_ids),
+                           aes(x = publication, y = topic_name, fill = share)) +
+  geom_tile(colour = "white", linewidth = 0.3) +   # white gaps separate the rows
+  scale_fill_viridis_c(name = "% of outlet's articles", option = "magma",
+                       direction = -1,
+                       guide = guide_colourbar(title.position = "top",
+                                               title.hjust = 0.5)) +
+  labs(title = NULL, subtitle = NULL, x = NULL, y = NULL) +
+  theme_minimal(base_size = 7) +
+  theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 6),
+        axis.text.y = element_text(size = 6.5),
+        legend.position = "top",
+        legend.key.height = unit(0.25, "cm"),
+        legend.key.width  = unit(0.8, "cm"),
+        panel.grid = element_blank())
+
+
+ggsave("heatmap_BERT_column.pdf", BERT_heatmap_col,
+       width = 3.5, height = 1.6 + 0.17 * length(top_ids))
+
+
+BERT_heatmap_supp <- BERT_heatmap_col %+% BERT_pub_shares
+n_all <- n_distinct(BERT_pub_shares$topic_id)
+ggsave("heatmap_BERT_full_supp.pdf", BERT_heatmap_supp,
+       width = 6.5, height = min(9, 1.8 + 0.15 * n_all))
+
+
+```
