@@ -79,7 +79,7 @@ connellymarykate@gmail.com}
 \item \done\ The discussion proposes using average LDA topic shares in future work, although Figure 3 already uses them. Specify which analysis remains unfinished.
 
 
-\item \planned\ Provide the configuration, article assignments, topic labels, and theme matching rules needed to reproduce each principal comparison.
+\item \done\ Provide the configuration, article assignments, topic labels, and theme matching rules needed to reproduce each principal comparison.
 
 \item \done\ Add a figure summarizing the complete research workflow, from data collection and preprocessing through modeling, evaluation, and interpretation. This will help readers follow the analysis and understand how its components connect.
 
@@ -266,7 +266,7 @@ where $\mathrm{tf}_{t,c}$ is the frequency of $t$ in class $c$ (normalized by th
 \textbf{Selected configuration.} We compared UMAP neighbor counts of 15 and 30 with HDBSCAN minimum cluster sizes of 25, 50, and 100. After reviewing coherence, topic sizes, keywords and representative articles, we selected 30 neighbors and a minimum cluster size of 25 at seed 42. We then reviewed the resulting 70 labels.
 
 \subsection*{Implementation Environment}
-Both pipelines run in Python 3.13, with dependency versions pinned by a \texttt{uv} lockfile: bertopic 0.17.4, sentence-transformers 6.1.0, umap-learn 0.5.12, hdbscan 0.8.44, scikit-learn 1.9.1, and gensim 4.4.0 (used for $c_v$ coherence). Experiments run on an Apple-silicon Mac under macOS; GTE-small embeddings are computed on the GPU through PyTorch's Metal Performance Shaders (MPS) backend, and all other stages run on the CPU. Code, the corpus manifest, and run outputs are available at \url{https://github.com/laurengamber/DataMiningProject}.
+Both pipelines run in Python 3.13, with dependency versions pinned by a \texttt{uv} lockfile: bertopic 0.17.4, sentence-transformers 6.1.0, umap-learn 0.5.12, hdbscan 0.8.44, scikit-learn 1.9.1, and gensim 4.4.0 (used for $c_v$ coherence). Experiments run on an Apple-silicon Mac under macOS; GTE-small embeddings are computed on the GPU through PyTorch's Metal Performance Shaders (MPS) backend, and all other stages run on the CPU. Code, the corpus manifest, and run outputs are available at \url{https://github.com/laurengamber/DataMiningProject}. Supplementary Table~\ref{tab:repro} lists the configurations, the files holding article assignments and topic labels, and the theme matching rules needed to reproduce each principal comparison.
 
 \section*{Experimental Design}
 \begin{enumerate}
@@ -500,5 +500,27 @@ In this project, we applied an LDA baseline and BERTopic to 7,332 AV news articl
 \label{fig:BERT-heatmap-full}
 \end{figure}
 
-\end{document}
+\begin{table}[H]
+\centering
+\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{table}{0}
+\caption{Materials needed to reproduce the principal comparisons. Paths are relative to \texttt{final-project/} in the repository; every output is bound to the corpus hash in \texttt{code/modern-methods/Results/modern/selection.json}.}
+\label{tab:repro}
+\small
+\begin{tabular}{@{}p{0.2\textwidth}p{0.74\textwidth}@{}}
+\toprule
+\textbf{Item} & \textbf{Specification} \\
+\midrule
+LDA configuration & \texttt{lda\_k40\_s42}: $K=40$, seed 42, 50 iterations, document--topic prior 0.1, topic--word prior 0.025; \texttt{CountVectorizer} with \texttt{min\_df}$=5$ and \texttt{max\_df}$=0.5$. Saved in \texttt{code/classical-methods/selected\_configuration.json}. \\
+BERTopic configuration & \texttt{n30\_c25\_s42}: GTE-small embeddings; UMAP with 30 neighbors, 5 components, \texttt{min\_dist}$=0$, cosine metric; HDBSCAN with minimum cluster size 25, \texttt{min\_samples}$=10$, Euclidean metric, \texttt{eom} selection; unigram vocabulary with \texttt{min\_df}$=5$; ten keywords per topic; seed 42. Saved in \texttt{code/modern-methods/Results/manifest.json}. \\
+Article assignments & BERTopic: \texttt{code/modern-methods/Results/assignments.csv} (topic $-1$ is unassigned). LDA: \texttt{code/modern-methods/Results/classical/assignments.csv} (dominant topic). Corpus: \texttt{data/corpus.csv}. Reserved review sample: \texttt{Results/modern/review\_sample.json}. \\
+Topic labels & BERTopic: \texttt{code/modern-methods/Results/topic\_labels.csv}. LDA: \texttt{code/modern-methods/Results/comparison/n30\_c25\_s42/classical\_labels.csv}. All 110 labels are approved naming decisions, not independent fit ratings. \\
+Topic overlap & Each topic is represented by its ten highest-ranked terms; similarity is Jaccard, $|A\cap B|/|A\cup B|$, with ties kept (\texttt{jaccard.csv}, \texttt{best\_lexical\_matches.csv}). Article-level agreement is in \texttt{assignment\_contingency.csv}. \\
+Robustness matching & Topics from two runs are paired one-to-one by maximizing shared articles. Retention, purity, and keyword Jaccard are saved with each match, and all overlap edges are kept to show splits and merges. A match does not establish semantic equivalence. Results are in \texttt{code/modern-methods/Results/robustness/2026-11-25/}. \\
+Principal themes (LDA, BERTopic topic IDs) & Tesla (9, 0); Waymo (35, 1); Litigation (7, 2); Freight (11, 7); Congress (4, 20); Urban mobility (28, 16); Hill.TV format (1, 67). Defined in \texttt{code/comparison/robustness\_reports.py}. \\
+Publication shares & Articles in a topic divided by all of the outlet's articles, with unassigned articles in the denominator. Main summaries use outlets with at least 50 articles. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
+\end{document}
