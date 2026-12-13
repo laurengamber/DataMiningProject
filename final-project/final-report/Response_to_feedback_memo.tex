@@ -1,5 +1,7 @@
 \documentclass{article}
 \usepackage{graphicx} % Required for inserting images
+\usepackage[style=ieee, backend=biber]{biblatex}
+\addbibresource{../references.bib}
 
 \title{Response to feedback memo}
 \author{Mary Kate Carara, Laura Banaszewski, and Lauren Gamber}
@@ -9,7 +11,15 @@
 
 \maketitle
 
-\section*{Response to Feedback}
+\section*{Proposed Publication Venue}
+
+While we do not intend to pursue publication of this work, we identified a handful of potential conferences. 
+
+In Progress Report 1, we identified the applied Natural Language Processing (ANLP) special track of the 2027 Florida Artificial Intelligence Research Society (FLAIRS) as a prospective conference \cite{flairs2027}. The conference has been held annually since 1988 and provides a forum for presenting and discussing state of the art research in artificial intelligence and related fields. The conference website highlights that high-quality student submissions are traditionally included. 
+
+After completing our work, we identified the NAACL 2027  Student Research Workshop as another potential venue \cite{naacl2027}. It takes place from June 1-5, 2027 in San Francisco, California, and is intended to provide supportive venue for students to present research in the NLP space. 
+
+\section*{Response to Revisions Feedback}
 
 \begin{enumerate}
 
@@ -31,12 +41,16 @@ We rewrote the sentence to name the two analyses that remain unfinished. First, 
 
 \item \textbf{Provide the configuration, article assignments, topic labels, and theme matching rules needed to reproduce each principal comparison.} 
 
-We added Supplementary Table S1 and a sentence in the Implementation Environment subsection that points to it. The table gives the LDA and BERTopic configurations, the files holding article assignments and topic labels, the Jaccard and overlap-matching rules, the seven principal theme pairs (LDA and BERTopic topic IDs), and how publication shares are computed. The repository README has the same information, with the commands needed to rerun each comparison.
+We added Supplementary Table S1 and a sentence in the Implementation Environment subsection that points to it. The table gives the LDA and BERTopic configurations, the files holding article assignments and topic labels, the Jaccard and overlap-matching rules, the seven principal theme pairs (LDA and BERTopic topic IDs), and how publication shares are computed. The repository final-project README has the same information, with the commands needed to rerun each comparison.
 
 \item \textbf{Add a figure summarizing the complete research workflow, from data collection and preprocessing through modeling, evaluation, and interpretation. This will help readers follow the analysis and understand how its components connect.} 
 
 We added Figure 3 at the start of the Methodology section. It shows the workflow from data collection and deduplication through the parallel LDA and BERTopic pipelines to the shared evaluation (coherence, diversity, seed stability, topic overlap, human review, and robustness) and interpretation (labels, outlet comparisons, and RQ1--RQ3).
 
 \end{enumerate}
+
+\clearpage
+\section*{References}
+\printbibliography[heading=none]
 
 \end{document}
