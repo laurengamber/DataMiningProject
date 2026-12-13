@@ -1,0 +1,42 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+\title{Response to feedback memo}
+\author{Mary Kate Carara, Laura Banaszewski, and Lauren Gamber}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\section*{Response to Feedback}
+
+\begin{enumerate}
+
+\item \textbf{Page 5 keeps Vice and Vice News separate, while the captions for Figures 3 and 4 combine them. Explain the difference and its consequences.}\\
+
+ We added a paragraph to the Data section that explains this difference and its consequences. We revised the robustness description in the Experimental Design and the heat map captions to point to this paragraph.
+
+\item \textbf{Table VII still lists fitting times as “TBD.” Report embedding generation, model fitting with cached embeddings, and total runtime separately.} \\
+
+TO DO 
+
+\item \textbf{Figure 4 is crowded, with overlapping topic labels. Use readable interpretive labels and move the full inventory to supplementary material if necessary.}
+
+After adding a methodology figure, this figure is now Figure 5, and we updated it to show the 15 largest BERTopic topics, plus topics 15, 18, and 20, which are discussed in the text. Rows are ordered by topic size, and labels are short interpretive labels. The figure height scales with the number of rows, so labels no longer overlap. The full heat map with all 70 topics is now Supplementary Figure S1.
+
+\item \textbf{The discussion proposes using average LDA topic shares in future work, although Figure 3 already uses them. Specify which analysis remains unfinished.} 
+
+We rewrote the sentence to name the two analyses that remain unfinished. First, the four pairwise comparisons in Figure 6, and their seed and shared-period checks, use only dominant-topic shares. Repeating them with average topic shares would show whether the Vox--Reuters reversal at seed 7 comes from LDA's weak dominant-topic assignments. Second, BERTopic's outlier rate has not yet been reported by publication. We updated the Limitations section to match.
+
+\item \textbf{Provide the configuration, article assignments, topic labels, and theme matching rules needed to reproduce each principal comparison.} 
+
+TO DO
+
+\item \textbf{Add a figure summarizing the complete research workflow, from data collection and preprocessing through modeling, evaluation, and interpretation. This will help readers follow the analysis and understand how its components connect.} 
+
+We added Figure 3 at the start of the Methodology section. It shows the workflow from data collection and deduplication through the parallel LDA and BERTopic pipelines to the shared evaluation (coherence, diversity, seed stability, topic overlap, human review, and robustness) and interpretation (labels, outlet comparisons, and RQ1--RQ3).
+
+\end{enumerate}
+
+\end{document}
