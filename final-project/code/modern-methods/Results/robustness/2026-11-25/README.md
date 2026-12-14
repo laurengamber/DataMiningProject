@@ -35,4 +35,4 @@ PYTHONPATH=final-project/code/modern-methods:final-project/code MPLBACKEND=Agg .
 
 Completed experiment directories are checksum-bound and reused only with matching input/code identities; a changed identity or incomplete output stops execution. Reporting code is separate from fitting code, and none of these scripts write the original full-corpus models, labels, reservation or reviewer answers.
 
-Mary Kate approved all 110 topic labels in assisted naming review; these are naming decisions, not independent fit ratings. Independent ratings remain pending. See the [PR3 results notes](../../../../../progress-report-3/pr3-results-notes.md) for findings.
+Mary Kate approved all 110 topic labels in assisted naming review; these are naming decisions, not independent fit ratings. The final report's label-fit ratings come from a separate single-reviewer review of 100 reserved articles (see [human review](../../../../human-review/README.md)). Development findings from this stage are in the [PR3 results notes](../../../../../coursework/progress-report-3/generated/pr3-results-notes.md).

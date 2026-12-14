@@ -31,7 +31,7 @@
 \newcommand{\todo}[1]{\par\noindent\textcolor{red}{\textbf{TODO:} #1}\par}
 
 \usepackage[style=ieee, backend=biber]{biblatex}
-\addbibresource{../references.bib}
+\addbibresource{../../references.bib}
 
 \title{Topic Modeling of Autonomous Vehicle News Coverage Across Publications, 2016--2020\\
 \large Progress Report 3
@@ -372,7 +372,7 @@ Figure~\ref{fig:publication-examples} shows four illustrative comparisons using 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.90\textwidth]{../code/modern-methods/Results/robustness/2026-11-26/report_selection/publication_examples.pdf}
+\includegraphics[width=0.90\textwidth]{../../code/modern-methods/Results/robustness/2026-11-26/report_selection/publication_examples.pdf}
 \caption{Dominant-topic shares for four illustrative themes. Shares use all corpus articles from each publication, including BERTopic outliers; $n$ gives the publication denominator. Panels share a percentage scale, but topic breadth differs across models. The Vox--Reuters litigation ordering reverses under LDA seed 7.}
 \label{fig:publication-examples}
 \end{figure*}
@@ -410,7 +410,7 @@ Figure~\ref{fig:split-merge} shows that the models draw topic boundaries differe
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.90\textwidth]{../code/modern-methods/Results/robustness/2026-11-26/report_selection/topic_split_merge.pdf}
+\includegraphics[width=0.90\textwidth]{../../code/modern-methods/Results/robustness/2026-11-26/report_selection/topic_split_merge.pdf}
 \caption{Cross-model article overlap. Panel A partitions all 356 articles in LDA topic 3 across BERTopic destinations, including 61 unassigned articles. Panel B partitions all 538 articles in BERTopic topic 0 across LDA topics. The panels have different denominators and count scales. Article overlap describes topic boundaries, not model accuracy or causal flow.}
 \label{fig:split-merge}
 \end{figure*}

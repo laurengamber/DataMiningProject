@@ -237,7 +237,7 @@ where $\mathrm{tf}_{t,c}$ is the frequency of $t$ in class $c$ (normalized by th
 \textbf{Selected configuration.} We compared UMAP neighbor counts of 15 and 30 with HDBSCAN minimum cluster sizes of 25, 50, and 100. After reviewing coherence, topic sizes, keywords and representative articles, we selected 30 neighbors and a minimum cluster size of 25 at seed 42. We then reviewed the resulting 70 labels.
 
 \subsection{Implementation Environment}
-The analysis uses Python 3.13 and R~\cite{rcore}. GTE-small embeddings are computed on the GPU of an Apple M5 Mac, and all other stages run on its CPU. Supplementary Table~\ref{tab:software} lists the hardware and every software package, with its version where recorded and the part of the analysis that uses it. Code, the corpus manifest, and run outputs are available at \url{https://github.com/laurengamber/DataMiningProject}. Supplementary Table~\ref{tab:repro} lists the configurations, the files holding article assignments and topic labels, and the theme matching rules needed to reproduce each principal comparison.
+The analysis uses Python 3.13 and R~\cite{rcore}. GTE-small embeddings are computed on the GPU of an Apple M5 Mac, and all other stages run on its CPU. Supplementary Table~\ref{tab:software} lists the hardware and every software package, with its version where recorded and the part of the analysis that uses it. Code, the corpus manifest, and run outputs are available at \url{https://github.com/laurengamber/DataMiningProject}. The copyrighted article text is not redistributed; the repository's README explains how to rebuild the corpus from the Kaggle source. The human-review ratings are also not in the repository, so Table~\ref{tab:polr} cannot be regenerated from it. Supplementary Table~\ref{tab:repro} lists the configurations, the files holding article assignments and topic labels, and the theme matching rules needed to reproduce each principal comparison.
 
 \section{Experimental Design}
 \begin{enumerate}
@@ -511,7 +511,7 @@ Runtimes & Embedding generation: \texttt{code/modern-methods/Results/modern/\all
 
 \begin{table}[H]
 \centering
-\caption{Computing environment. Python package versions are pinned in the repository's \texttt{uv.lock}; R and R package versions were not recorded.}
+\caption{Computing environment. Python package versions are pinned in the repository's \texttt{uv.lock}. R versions are those used to regenerate the topic tables, heat maps and workflow figure (\texttt{code/shared/R\_sessionInfo.txt}); versions used for the corpus filter and the human-review model were not recorded.}
 \label{tab:software}
 \small
 \begin{tabular}{@{}p{0.27\textwidth}p{0.10\textwidth}p{0.57\textwidth}@{}}
@@ -538,12 +538,12 @@ SciPy~\cite{virtanen2020scipy} & 1.18.1 & One-to-one topic matching across runs;
 Matplotlib~\cite{hunter2007matplotlib} & 3.11.2 & Figs.~\ref{fig:monthly}, \ref{fig:publication-examples}, and~\ref{fig:split-merge} \\
 \addlinespace
 \multicolumn{3}{@{}l}{\textit{R}} \\
-R~\cite{rcore} & -- & Regular-expression filter, topic tables, heat maps, human-review model, and workflow figure \\
-tidyverse~\cite{wickham2019tidyverse} & -- & Data handling (dplyr, readr) and figures (ggplot2) \\
+R~\cite{rcore} & 4.6.2 & Regular-expression filter, topic tables, heat maps, human-review model, and workflow figure \\
+tidyverse~\cite{wickham2019tidyverse} & 2.0.0 & Data handling (dplyr, readr) and figures (ggplot2) \\
 lubridate~\cite{grolemund2011lubridate} & -- & Dates in the corpus filter \\
 ordinal~\cite{christensen_ordinal} & -- & Ordinal logistic mixed model (\texttt{clmm}) for the human review \\
-knitr~\cite{xie2015knitr} & -- & R Markdown documents and LaTeX tables \\
-kableExtra~\cite{zhu_kableextra} & -- & LaTeX table formatting \\
+knitr~\cite{xie2015knitr} & 1.52 & R Markdown documents and LaTeX tables \\
+kableExtra~\cite{zhu_kableextra} & 1.4.1 & LaTeX table formatting \\
 \bottomrule
 \end{tabular}
 \end{table}

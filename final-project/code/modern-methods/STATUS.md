@@ -1,3 +1,5 @@
+> **Historical note (November 21, 2026).** This status snapshot was written before model selection, topic labeling and human review were finished. It is superseded by the final report and [final-project README](../../README.md), and is kept only as a record of the analysis process.
+
 # Modern analysis status — November 21, 2026
 
 The three notebook rewrites are implemented. All three have run in fresh kernels on the corrected 7,332-article corpus. The 7,332 normalized full-text embeddings and all six standard BERTopic seed-42 fits are complete. The shared corpus hash matches the existing manifest exactly.

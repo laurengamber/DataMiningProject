@@ -1,3 +1,5 @@
+> **Historical note.** This is the development review used while choosing among the six BERTopic configurations. The final selection (`n30_c25_s42`) is described in the final report's Methodology section; this file is kept as a record of how that choice was made.
+
 # BERTopic selection evidence — November 25, 2026
 
 Mary Kate selected **n30_c25_s42** explicitly after the assistant presented the shortlist. See [selection.json](../Results/modern/selection.json).

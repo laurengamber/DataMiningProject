@@ -11,7 +11,7 @@ The selected comparison is BERTopic `n30_c25_s42` versus LDA `lda_k40_s42`. All 
 - Human review: [code/human-review](code/human-review/README.md)
 - Robustness checks: [code/modern-methods/Results/robustness/2026-11-25](code/modern-methods/Results/robustness/2026-11-25/README.md)
 
-The progress-report folders (`proposal/`, `progress-report-1/` to `progress-report-3/`) are earlier course submissions. The final report supersedes them.
+Earlier course submissions (the proposal, progress reports 1–3, and the presentation materials) are kept in `coursework/` as a record of the project's development. The final report in `final-report/` supersedes them.
 
 ## Software
 
@@ -22,7 +22,7 @@ The progress-report folders (`proposal/`, `progress-report-1/` to `progress-repo
   install.packages(c("tidyverse", "lubridate", "ordinal", "knitr", "kableExtra"))
   ```
 
-  We did not record the R and R package versions.
+  The topic tables, heat maps and workflow figure were regenerated with R 4.6.2, tidyverse 2.0.0 (ggplot2 4.0.5), knitr 1.52 and kableExtra 1.4.1; the full session is in [code/shared/R_sessionInfo.txt](code/shared/R_sessionInfo.txt). The versions used earlier for the corpus filter (lubridate) and the human-review model (ordinal) were not recorded.
 
 The reported results were produced on an Apple M5 Mac (10 logical CPUs, 16 GB of memory) under macOS.
 
@@ -31,11 +31,13 @@ The reported results were produced on an Apple M5 Mac (10 logical CPUs, 16 GB of
 The source is the ["All the News" dataset](https://www.kaggle.com/datasets/davidmckinley/all-the-news-dataset/data) (McKinley, 2021) on Kaggle. It holds copyrighted news text, so it is not included here. Download `all-the-news-2-1.csv` from Kaggle (a free account is required) and follow the dataset's terms of use.
 
 1. **Filter AV articles (R).** Place `all-the-news-2-1.csv` next to [data/Text Mining News Articles.Rmd](data/Text%20Mining%20News%20Articles.Rmd) and knit it. It keeps articles whose title or body matches the AV regular expression and writes `self_driving_articles.csv` (7,337 articles). Because this file contains copyrighted article text, it is ignored by Git and must be rebuilt after cloning. Copy it to both `final-project/data/` (read by the R analyses) and `data/` at the repository root (read by `shared/corpus.py`).
-2. **Remove duplicates (Python).** Modern notebook 01 calls `shared.corpus.audit_corpus` to drop duplicate article bodies (keeping the earliest) and writes `final-project/data/corpus.csv` (7,332 articles). This file is ignored by Git and must be regenerated after cloning. Notebook 01 also reserves the 100 articles for human review before topic naming. On a fresh clone it also writes a blank `final-project/data/corpus_review.csv` audit sheet; the saved audit judgments reported in the paper are in `code/modern-methods/Results/robustness/2026-11-25/audit_review/2026-11-25/human_judgments.csv`.
+2. **Remove duplicates (Python).** Modern notebook 01 calls `shared.corpus.audit_corpus` to drop duplicate article bodies (keeping the earliest) and writes `final-project/data/corpus.csv` (7,332 articles). This file is ignored by Git and must be regenerated after cloning. Notebook 01 also reserves the 100 articles for human review before topic naming. The 30 audited articles and their judgments, reported in the paper's Data section, are in `code/modern-methods/Results/robustness/2026-11-25/audit_review/2026-11-25/human_judgments.csv`; notebook 01 reads their IDs from there so the review sample never overlaps them. (On a fresh clone, `audit_corpus` also writes a blank `final-project/data/corpus_review.csv` sheet for a new audit; it is not the audited sample.)
 
 ## Order of analysis
 
 Run these from the repository root. Each step uses saved outputs from the steps before it.
+
+[`run_all.sh`](run_all.sh) runs steps 1–5 in order (except the human-review model, whose ratings are not in the repository); its header lists what it needs first. To run the steps one at a time:
 
 1. **Corpus and embeddings:** modern notebook 01 (`uv run python final-project/code/modern-methods/verify_notebooks.py --execute 01`).
 2. **LDA:** `uv run python final-project/code/classical-methods/main.py` writes `code/classical-methods/results/`.
@@ -85,7 +87,10 @@ MPLBACKEND=Agg .venv/bin/python final-project/code/comparison/robustness.py lda
 MPLBACKEND=Agg .venv/bin/python final-project/code/comparison/robustness.py modern
 MPLBACKEND=Agg .venv/bin/python final-project/code/comparison/robustness_reports.py
 uv run python final-project/code/comparison/outlier_rates.py
+uv run python final-project/code/modern-methods/Results/robustness/2026-11-26/report_selection/build_figures.py
 ```
+
+The last command rebuilds Figs. 6 and 7 (`publication_examples.pdf`, `topic_split_merge.pdf`) from the saved results.
 
 Refits use cached embeddings and the saved manifests, so reruns reproduce the selected models without recomputing embeddings. The robustness commands set thread counts to one; see `.../Results/robustness/2026-11-25/README.md` for the full environment variables. `Results/comparison/status.json` lists any missing inputs.
 
@@ -93,9 +98,17 @@ Refits use cached embeddings and the saved manifests, so reruns reproduce the se
 
 **Runtimes** (report Table VIII): embedding generation is in `.../Results/modern/embedding_execution.json` (`embedding_seconds`). Preprocessing, fitting, assignment, and evaluation times for both models are in `.../Results/robustness/2026-11-25/new_stage_timings.csv`, written by the two `robustness.py` commands above. Each time comes from a single run, not a repeated benchmark.
 
+## Tests
+
+The helper, pipeline, export and notebook tests (43 tests, about 20 seconds) run from the repository root:
+
+```sh
+PYTHONPATH=final-project/code/modern-methods:final-project/code MPLBACKEND=Agg uv run python -m unittest discover -s final-project/code/modern-methods/tests
+```
+
 ## R analyses
 
-The R files read and write in their own working directory, using the file names below. Before you knit or source one, copy its inputs into the same folder. Then copy its outputs into `final-project/final-report/tables/` or `final-project/final-report/figures/`.
+`tables and heatmaps.Rmd` sets its input and output paths at the top of the file and writes directly into `final-report/`. The other R files read and write in their own working directory, using the file names below: copy their inputs into the same folder first, then copy their outputs into `final-project/final-report/tables/` or `final-project/final-report/figures/`. `run_all.sh` does this for the workflow figure.
 
 | R file | Inputs (copy from) | Outputs |
 | --- | --- | --- |
@@ -104,6 +117,6 @@ The R files read and write in their own working directory, using the file names 
 | [code/shared/HumanReviewing.Rmd](code/shared/HumanReviewing.Rmd) | The same corpus and assignment/term files as above for the sampling chunks; `lda_humanreview.csv` and `BERTopic_humanreview.csv` (completed ratings) for the model chunk | Blank rating sheets, then `polr_table.tex` (ordinal mixed model, `ordinal::clmm`) |
 | [code/shared/workflow_figure.R](code/shared/workflow_figure.R) | None | `workflow.pdf` |
 
-The completed rating files `lda_humanreview.csv` and `BERTopic_humanreview.csv` are not in the repository. Report Table X therefore cannot be regenerated from the repository alone. The rating scale is in [final-report/tables/HumanReview_Rubric.tex](final-report/tables/HumanReview_Rubric.tex).
+The completed rating files `lda_humanreview.csv` and `BERTopic_humanreview.csv` are not in the repository. The ordinal-model table (Table X in the final report) therefore cannot be regenerated from the repository alone. The rating scale is in [final-report/tables/HumanReview_Rubric.tex](final-report/tables/HumanReview_Rubric.tex).
 
 `final-report/figures/monthly_articles.py` (Python) draws the monthly article figure.
