@@ -25,7 +25,7 @@ Start Jupyter from the repository root with `uv run jupyter lab`. Run modern not
 
 These paths start at the repository root:
 
-- `data/self_driving_articles.csv`: source articles.
+- `data/self_driving_articles.csv`: source articles. Copyrighted text, so it is ignored by Git; rebuild it from Kaggle as described in [the final-project README](../README.md#data-access).
 - `final-project/data/corpus.csv`: shared dataset after removing duplicates. Modern notebook 01 regenerates it; it is ignored by Git.
 - `final-project/code/modern-methods/Results/modern/`: modern runs and saved embeddings.
 - [Modern consolidated results](modern-methods/Results/README.md): selected-model CSVs directly in `modern-methods/Results/`; refresh with `uv run python final-project/code/modern-methods/export_results.py`.

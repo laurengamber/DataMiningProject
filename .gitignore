@@ -25,3 +25,9 @@ __pycache__/
 
 # Local full-text development review cards; regenerate from the shared corpus.
 /final-project/code/modern-methods/Results/robustness/**/label_review/batch_*.html
+
+# Copyrighted article text from the Kaggle "All the News" dataset: kept local, not redistributed.
+# Rebuild with final-project/data/Text Mining News Articles.Rmd (see final-project/README.md, Data access).
+/data/self_driving_articles.csv
+/final-project/data/self_driving_articles.csv
+/final-project/data/corpus_review.csv

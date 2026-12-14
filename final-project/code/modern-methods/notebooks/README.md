@@ -34,7 +34,7 @@ The first model download needs internet access. Later runs can use saved files o
 
 ## Data and saved results
 
-The source file is `data/self_driving_articles.csv` at the repository root. Both methods use `final-project/data/corpus.csv`. For duplicate bodies, we keep the earliest-dated copy, using source order to break date ties. The expected corpus hash is `c73293f76ba4b0a18d685e5724f75b1123a86c9012497fc324090989642a8f99`.
+The source file is `data/self_driving_articles.csv` at the repository root. It contains copyrighted article text, so it is ignored by Git; rebuild it as described in [the final-project README](../../../README.md#data-access). Both methods use `final-project/data/corpus.csv`. For duplicate bodies, we keep the earliest-dated copy, using source order to break date ties. The expected corpus hash is `c73293f76ba4b0a18d685e5724f75b1123a86c9012497fc324090989642a8f99`.
 
 Paths below start in `final-project/code/modern-methods`:
 

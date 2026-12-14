@@ -17,6 +17,53 @@ library(knitr)
 library(kableExtra)
 library(tidyverse)
 
+# Inputs are read from the project folders and outputs are written straight to
+# the final report, so no files need to be copied or renamed by hand.
+# Paths are relative to this file's folder (knitr's working directory).
+data_dir      <- "../../data"
+lda_dir       <- "../classical-methods/results"
+bertopic_dir  <- "../modern-methods/Results"
+if (!exists("report_dir")) report_dir <- "../../final-report"
+fig_dir <- file.path(report_dir, "figures")
+tab_dir <- file.path(report_dir, "tables")
+
+# Shortened interpretive labels for heat-map rows, condensed from the approved
+# labels in classical_labels.csv (LDA) and topic_labels.csv (BERTopic).
+lda_short_labels <- c(
+  "0" = "Driving automation",          "1" = "Hill.TV Boundless",
+  "2" = "Federal policy & safety",     "3" = "Uber testing & crash",
+  "4" = "Congressional legislation",   "5" = "Electric vehicles",
+  "6" = "AI & machine learning",       "7" = "Uber-Waymo litigation",
+  "8" = "Robotics education",          "9" = "Tesla Autopilot products",
+  "10" = "Google AV teams",            "11" = "Trucking & freight",
+  "12" = "Delivery robots",            "13" = "Politics (mixed)",
+  "14" = "Computing platforms",        "15" = "Mobility adoption & costs",
+  "16" = "Shuttles & concepts (mixed)", "17" = "Tesla crash investigations",
+  "18" = "Uber Jacobs letter",         "19" = "China AV industry",
+  "20" = "Internet platforms (mixed)", "21" = "Ride-hailing",
+  "22" = "Lidar & suppliers",          "23" = "Apple Project Titan",
+  "24" = "Passenger-service pilots",   "25" = "Jobs & labor",
+  "26" = "CES previews (mixed)",       "27" = "News roundups (mixed)",
+  "28" = "Urban mobility",             "29" = "Road testing & incidents",
+  "30" = "Ford & alliances",           "31" = "Financial performance",
+  "32" = "Investment & funding",       "33" = "Cybersecurity",
+  "34" = "Flying vehicles",            "35" = "Waymo service rollout",
+  "36" = "International trials",       "37" = "Interviews/transcripts (mixed)",
+  "38" = "Commentary (mixed)",         "39" = "Uber leadership"
+)
+
+bertopic_short_labels <- c(
+  "0" = "Tesla Autopilot",             "1" = "Waymo development",
+  "2" = "Uber-Waymo litigation",       "3" = "AV safety & readiness",
+  "4" = "Interviews & essays (mixed)", "5" = "Uber leadership",
+  "6" = "Apple Project Titan",         "7" = "Trucking & freight",
+  "8" = "GM Cruise",                   "9" = "Vehicle design & CES",
+  "10" = "Lidar sensing",              "11" = "Ford AV plans",
+  "12" = "Uber Pittsburgh trials",     "13" = "Business news (mixed)",
+  "14" = "Lyft AV partnerships",       "15" = "Tech policy newsletters",
+  "18" = "Federal safety guidance",    "20" = "Congressional legislation"
+)
+
 # Functions
 
 # Readable 
@@ -56,9 +103,12 @@ topic_table <- function(topics, terms, mixtures, n_terms = 10) {
 }
 
 # Heatmap: average topic share by publication
-publication_heatmap <- function(mixtures, topics, corpus, pipeline, min_articles = 50) {
+publication_heatmap <- function(mixtures, topics, corpus, pipeline, min_articles = 50,
+                                short_labels = character(0)) {
   topic_names <- topics %>%
-    mutate(topic_name = paste0(topic_id, ": ", str_trunc(clean_label(label), 28))) %>%
+    mutate(label_short = coalesce(unname(short_labels[as.character(topic_id)]),
+                                  str_trunc(clean_label(label), 28)),
+           topic_name  = paste0(topic_id, ": ", label_short)) %>%
     select(topic_id, topic_name)
 
   pub_share <- mixtures %>%
@@ -91,15 +141,15 @@ publication_heatmap <- function(mixtures, topics, corpus, pipeline, min_articles
 
 # Corpus 
 
-corpus <- read_csv("self_driving_articles.csv") %>%
+corpus <- read_csv(file.path(data_dir, "self_driving_articles.csv")) %>%
   rename(article_id = X1) %>%
   mutate(publication = recode(publication, "Vice News" = "Vice")) 
 
 # LDA pipeline 
 
-lda_topics   <- read_csv("topics.csv")
-lda_terms    <- read_csv("terms.csv")
-lda_mixtures <- read_csv("mixtures.csv")
+lda_topics   <- read_csv(file.path(lda_dir, "topics.csv"))
+lda_terms    <- read_csv(file.path(lda_dir, "terms.csv"))
+lda_mixtures <- read_csv(file.path(lda_dir, "mixtures.csv"))
 
 lda_table <- topic_table(lda_topics, lda_terms, lda_mixtures)
 
@@ -111,9 +161,10 @@ lda_table %>%
         label = "lda-topics") %>%
   column_spec(2, width = "3.8cm") %>%
   kable_styling(font_size = 7) %>%
-  writeLines("lda_table.tex")
+  writeLines(file.path(tab_dir, "lda_table.tex"))
 
-lda_heatmap_col <- publication_heatmap(lda_mixtures, lda_topics, corpus, pipeline = "LDA") +
+lda_heatmap_col <- publication_heatmap(lda_mixtures, lda_topics, corpus, pipeline = "LDA",
+                                       short_labels = lda_short_labels) +
   aes(x = publication, y = fct_rev(topic_name)) +
   labs(title = NULL, subtitle = NULL, x = NULL, y = NULL) +
   theme_minimal(base_size = 7) +
@@ -121,16 +172,17 @@ lda_heatmap_col <- publication_heatmap(lda_mixtures, lda_topics, corpus, pipelin
         axis.text.y = element_text(size = 5.5),
         legend.position = "top",
         legend.key.height = unit(0.25, "cm"),
-        panel.grid = element_blank())
+        panel.grid = element_blank(),
+        plot.margin = margin(4, 4, 4, 14))
 
-ggsave("heatmap_lda_column.pdf", lda_heatmap_col, width = 3.5, height = 5.8)
+ggsave(file.path(fig_dir, "heatmap_lda_column.pdf"), lda_heatmap_col, width = 3.5, height = 5.8)
 
 ```
 
 
 ```{r}
-BERT_assign <- read_csv("assignments (1).csv")
-BERT_terms  <- read_csv("terms (1).csv")
+BERT_assign <- read_csv(file.path(bertopic_dir, "assignments.csv"))
+BERT_terms  <- read_csv(file.path(bertopic_dir, "terms.csv"))
 
 
 BERT_labels <- BERT_terms %>%
@@ -173,7 +225,7 @@ BERT_table %>%
         label = "BERTopics") %>%
   column_spec(2, width = "3.8cm") %>%
   kable_styling(font_size = 7) %>%
-  writeLines("BERT_table.tex")
+  writeLines(file.path(tab_dir, "BERT_table.tex"))
 ```
 
 ```{r}
@@ -210,14 +262,15 @@ BERT_heatmap_col <- ggplot(BERT_pub_shares,
         legend.key.height = unit(0.25, "cm"),
         panel.grid = element_blank())
 
-ggsave("heatmap_BERT_column.pdf", BERT_heatmap_col, width = 3.5, height = 5.8)
+# (Superseded draft of the BERTopic column heat map; the saved version is built below.)
 
 ```
 
 ```{r}
 N_TOPICS <- 15   # largest topics to show in the main figure
 
-short_labels <- character(0)
+short_labels <- bertopic_short_labels
+DISCUSSED_IDS <- c(15, 18, 20)   # topics discussed in the text, shown even if not among the largest
 
 topic_sizes <- BERT_assign %>%
   filter(topic_id != -1) %>%
@@ -225,7 +278,8 @@ topic_sizes <- BERT_assign %>%
 
 top_ids <- topic_sizes %>%
   slice_max(topic_n, n = N_TOPICS, with_ties = FALSE) %>%
-  pull(topic_id)
+  pull(topic_id) %>%
+  union(DISCUSSED_IDS)
 
 BERT_pub_shares <- BERT_assign %>%
   mutate(article_id = as.character(article_id)) %>%
@@ -245,8 +299,12 @@ BERT_pub_shares <- BERT_assign %>%
   left_join(BERT_labels, by = "topic_id") %>%
   left_join(topic_sizes, by = "topic_id") %>%
   mutate(label_short = coalesce(unname(short_labels[as.character(topic_id)]), Label),
-         topic_name  = str_c(topic_id, ": ", str_trunc(label_short, 25)),
-         topic_name  = fct_reorder(topic_name, topic_n))   # largest topic at the top
+         topic_name  = str_c(topic_id, ": ", str_trunc(label_short, 28)),
+         # largest topic at the top; equal sizes keep the lower topic number higher
+         topic_name  = fct_reorder(topic_name, topic_n - topic_id / 1000),
+         # the supplementary figure labels all 70 topics by their keywords
+         topic_name_kw = fct_reorder(str_c(topic_id, ": ", str_trunc(Label, 28)),
+                                     topic_n - topic_id / 1000))
 
 BERT_heatmap_col <- ggplot(filter(BERT_pub_shares, topic_id %in% top_ids),
                            aes(x = publication, y = topic_name, fill = share)) +
@@ -262,16 +320,17 @@ BERT_heatmap_col <- ggplot(filter(BERT_pub_shares, topic_id %in% top_ids),
         legend.position = "top",
         legend.key.height = unit(0.25, "cm"),
         legend.key.width  = unit(0.8, "cm"),
-        panel.grid = element_blank())
+        panel.grid = element_blank(),
+        plot.margin = margin(4, 4, 4, 14))
 
 
-ggsave("heatmap_BERT_column.pdf", BERT_heatmap_col,
+ggsave(file.path(fig_dir, "heatmap_BERT_column.pdf"), BERT_heatmap_col,
        width = 3.5, height = 1.6 + 0.17 * length(top_ids))
 
 
-BERT_heatmap_supp <- BERT_heatmap_col %+% BERT_pub_shares
+BERT_heatmap_supp <- (BERT_heatmap_col + BERT_pub_shares) + aes(y = topic_name_kw)
 n_all <- n_distinct(BERT_pub_shares$topic_id)
-ggsave("heatmap_BERT_full_supp.pdf", BERT_heatmap_supp,
+ggsave(file.path(fig_dir, "heatmap_BERT_full_supp.pdf"), BERT_heatmap_supp,
        width = 6.5, height = min(9, 1.8 + 0.15 * n_all))
 
 
