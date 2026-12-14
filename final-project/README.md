@@ -2,16 +2,46 @@
 
 We compare LDA and BERTopic on the same 7,332 articles after removing duplicates
 (`final-project/data/corpus.csv`; source: `final-project/data/self_driving_articles.csv`).
-The selected comparison is BERTopic `n30_c25_s42` versus LDA `lda_k40_s42`. All 110 topic labels are approved, and independent human ratings are pending.
+The selected comparison is BERTopic `n30_c25_s42` versus LDA `lda_k40_s42`. All 110 topic labels are approved, and one reviewer rated label fit for 100 articles under both models.
 
+- Final report, response to feedback memo, and contribution statement: [final-report/](final-report/)
 - Code and run instructions: [code/](code/README.md)
 - Modern (BERTopic) notebooks: [code/modern-methods/notebooks](code/modern-methods/notebooks/README.md)
 - Model comparison: [code/comparison](code/comparison/README.md)
 - Human review: [code/human-review](code/human-review/README.md)
 - Robustness checks: [code/modern-methods/Results/robustness/2026-11-25](code/modern-methods/Results/robustness/2026-11-25/README.md)
-- Results and interpretation: [PR3 results notes](progress-report-3/generated/pr3-results-notes.md)
 
-Notebook 01 reserves 100 articles for human review before topic naming. Missing inputs show as pending.
+The progress-report folders (`proposal/`, `progress-report-1/` to `progress-report-3/`) are earlier course submissions. The final report supersedes them.
+
+## Software
+
+- **Python 3.13**, with every package pinned in `uv.lock` at the repository root. Run `uv sync` once from the repository root. GTE-small embeddings use the GPU through PyTorch's MPS backend when it is available and the CPU otherwise.
+- **R**, with the tidyverse, lubridate, ordinal, knitr, and kableExtra packages:
+
+  ```r
+  install.packages(c("tidyverse", "lubridate", "ordinal", "knitr", "kableExtra"))
+  ```
+
+  We did not record the R and R package versions.
+
+The reported results were produced on an Apple M5 Mac (10 logical CPUs, 16 GB of memory) under macOS.
+
+## Data access
+
+The source is the ["All the News" dataset](https://www.kaggle.com/datasets/davidmckinley/all-the-news-dataset/data) (McKinley, 2021) on Kaggle. It holds copyrighted news text, so it is not included here. Download `all-the-news-2-1.csv` from Kaggle (a free account is required) and follow the dataset's terms of use.
+
+1. **Filter AV articles (R).** Place `all-the-news-2-1.csv` next to [data/Text Mining News Articles.Rmd](data/Text%20Mining%20News%20Articles.Rmd) and knit it. It keeps articles whose title or body matches the AV regular expression and writes `self_driving_articles.csv` (7,337 articles). A copy of this filtered file is already saved at `final-project/data/self_driving_articles.csv`, so this step is only needed to rebuild it.
+2. **Remove duplicates (Python).** Modern notebook 01 calls `shared.corpus.audit_corpus` to drop duplicate article bodies (keeping the earliest) and writes `final-project/data/corpus.csv` (7,332 articles). This file is ignored by Git and must be regenerated after cloning. Notebook 01 also reserves the 100 articles for human review before topic naming.
+
+## Order of analysis
+
+Run these from the repository root. Each step uses saved outputs from the steps before it.
+
+1. **Corpus and embeddings:** modern notebook 01 (`uv run python final-project/code/modern-methods/verify_notebooks.py --execute 01`).
+2. **LDA:** `uv run python final-project/code/classical-methods/main.py` writes `code/classical-methods/results/`.
+3. **BERTopic:** modern notebooks 02 and 03 (`--execute 02 03`).
+4. **Comparison, robustness, outlier rates, and runtimes:** the commands under [Reproducing the principal comparisons](#reproducing-the-principal-comparisons).
+5. **Tables, heat maps, human review, and workflow figure (R):** the R files listed under [R analyses](#r-analyses).
 
 ## Reproducing the principal comparisons
 
@@ -37,7 +67,7 @@ Seeds 7 and 21 repeat both selected configurations (`.../Results/robustness/2026
 
 - BERTopic: `.../Results/topic_labels.csv` (keyword label, approved label, evidence IDs, confirmation status).
 - LDA: `.../Results/comparison/n30_c25_s42/classical_labels.csv`, bound to the original exports by `classical_labels_identity.json`. The `*_draft_labels.csv` files are unapproved drafts.
-- All 110 labels were approved by Mary Kate in an assisted review. They are naming decisions, not independent fit ratings; independent human ratings are pending.
+- All 110 labels were approved by Mary Kate in an assisted review. They are naming decisions, not fit ratings. Fit was rated separately by one reviewer (see [R analyses](#r-analyses)).
 
 **Theme matching rules**
 
@@ -54,6 +84,26 @@ uv run python final-project/code/modern-methods/verify_notebooks.py --execute co
 MPLBACKEND=Agg .venv/bin/python final-project/code/comparison/robustness.py lda
 MPLBACKEND=Agg .venv/bin/python final-project/code/comparison/robustness.py modern
 MPLBACKEND=Agg .venv/bin/python final-project/code/comparison/robustness_reports.py
+uv run python final-project/code/comparison/outlier_rates.py
 ```
 
-Refits use cached embeddings and the saved manifests, so reruns reproduce the selected models without recomputing embeddings. The robustness commands set thread counts to one; see `.../Results/robustness/2026-11-25/README.md` for the full environment variables. `Results/comparison/status.json` lists any pending inputs.
+Refits use cached embeddings and the saved manifests, so reruns reproduce the selected models without recomputing embeddings. The robustness commands set thread counts to one; see `.../Results/robustness/2026-11-25/README.md` for the full environment variables. `Results/comparison/status.json` lists any missing inputs.
+
+**BERTopic outlier rate by publication** (report Table VII): `outlier_rates.py` reads the BERTopic assignments and `final-project/data/corpus.csv`, combines Vice and Vice News, pools outlets with fewer than 50 articles, and writes rates with Wilson 95% intervals to `.../Results/comparison/n30_c25_s42/outlier_rate_by_publication.csv`. The chi-square test is saved next to it in `outlier_rate_by_publication.txt`.
+
+**Runtimes** (report Table VIII): embedding generation is in `.../Results/modern/embedding_execution.json` (`embedding_seconds`). Preprocessing, fitting, assignment, and evaluation times for both models are in `.../Results/robustness/2026-11-25/new_stage_timings.csv`, written by the two `robustness.py` commands above. Each time comes from a single run, not a repeated benchmark.
+
+## R analyses
+
+The R files read and write in their own working directory, using the file names below. Before you knit or source one, copy its inputs into the same folder. Then copy its outputs into `final-project/final-report/tables/` or `final-project/final-report/figures/`.
+
+| R file | Inputs (copy from) | Outputs |
+| --- | --- | --- |
+| [data/Text Mining News Articles.Rmd](data/Text%20Mining%20News%20Articles.Rmd) | `all-the-news-2-1.csv` (Kaggle) | `self_driving_articles.csv` |
+| [code/shared/tables and heatmaps.Rmd](code/shared/tables%20and%20heatmaps.Rmd) | `self_driving_articles.csv` (`final-project/data/`); `topics.csv`, `terms.csv`, `mixtures.csv` (`code/classical-methods/results/`); `assignments (1).csv`, `terms (1).csv` (renamed copies of `code/modern-methods/Results/assignments.csv` and `terms.csv`) | `lda_table.tex`, `BERT_table.tex`, `heatmap_lda_column.pdf`, `heatmap_BERT_column.pdf`, `heatmap_BERT_full_supp.pdf` |
+| [code/shared/HumanReviewing.Rmd](code/shared/HumanReviewing.Rmd) | The same corpus and assignment/term files as above for the sampling chunks; `lda_humanreview.csv` and `BERTopic_humanreview.csv` (completed ratings) for the model chunk | Blank rating sheets, then `polr_table.tex` (ordinal mixed model, `ordinal::clmm`) |
+| [code/shared/workflow_figure.R](code/shared/workflow_figure.R) | None | `workflow.pdf` |
+
+The completed rating files `lda_humanreview.csv` and `BERTopic_humanreview.csv` are not in the repository. Report Table X therefore cannot be regenerated from the repository alone. The rating scale is in [final-report/tables/HumanReview_Rubric.tex](final-report/tables/HumanReview_Rubric.tex).
+
+`final-report/figures/monthly_articles.py` (Python) draws the monthly article figure.

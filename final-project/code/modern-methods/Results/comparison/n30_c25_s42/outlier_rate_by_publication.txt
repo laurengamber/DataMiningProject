@@ -1,0 +1,1 @@
+chi2=19.651 dof=16 p=0.236 cramers_v=0.052 groups=17

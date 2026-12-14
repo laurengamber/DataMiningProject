@@ -7,8 +7,8 @@ We use these notebooks to prepare the articles, fit BERTopic, and compare covera
 1. **01_corpus_and_embeddings.ipynb** prepares the 7,332 articles, reserves the human-review sample, and creates or loads the GTE-small embeddings.
 2. **02_modern_topic_modeling.ipynb** fits six BERTopic settings, shows metrics and example articles, and runs seeds 7 and 21 after we choose a model.
 3. **03_evaluation_and_comparison.ipynb** saves modern topic summaries and publication results. Despite its original filename, it now covers only the modern method.
-4. **[pipeline_comparison.ipynb](../../comparison/pipeline_comparison.ipynb)** compares BERTopic with Laura's LDA results and prepares the human-review files once labels are final. Run it again after the reviewers finish to include their results.
-5. **[reviewer 1](../../human-review/reviewer_1.ipynb)** and **[reviewer 2](../../human-review/reviewer_2.ipynb)** guide the independent ratings. The **[coordinator notebook](../../human-review/review_coordinator.ipynb)** checks progress and summarizes both reviews.
+4. **[pipeline_comparison.ipynb](../../comparison/pipeline_comparison.ipynb)** compares BERTopic with Laura's LDA results and prepares the human-review packet once labels are final.
+5. **[reviewer 1](../../human-review/reviewer_1.ipynb)** and **[reviewer 2](../../human-review/reviewer_2.ipynb)** support a two-reviewer review, with a **[coordinator notebook](../../human-review/review_coordinator.ipynb)** to summarize it. The final report used one reviewer instead, analyzed in R; see the [human-review README](../../human-review/README.md).
 
 The model settings, loops, and analysis are in the notebooks. `src/topic_helpers.py` contains embedding and metric functions, `src/artifacts.py` manages saved results and labels, and `shared/` contains functions used by both methods. `run_embeddings.py` and `run_experiments.py` run the corresponding notebooks.
 
@@ -65,9 +65,8 @@ Small tables, figures, and manifests can go in Git. Models, embeddings, full art
 The team selected `n30_c25_s42` on November 25, 2026. The
 [current selection review](../selection_review/current_shortlist_review.md)
 documents the recommendation and its limitations. Selected-model seed checks are
-complete. Draft labels for both pipelines live in the comparison folder and are
-summarized in the [PR3 notes](../../../progress-report-3/pr3-results-notes.md);
-team-confirmed labels and independent ratings remain pending.
+complete. All 110 labels for both pipelines are approved and saved in the comparison
+folder; the [final report](../../../final-report/final_report.tex) uses them.
 
 After notebook 02 finishes, read `experiments.csv`, the coherence results, topic-size plots, and each run's `representatives.csv`. The examples are articles closest to each topic's average embedding, excluding the reserved sample. Read small and weak topics as well as the largest ones. These examples help us choose and name topics; they are not a random evaluation sample.
 
@@ -99,9 +98,11 @@ Save these four files in `../classical-methods/results/`:
 
 Keep LDA's full topic mixtures separately. The two methods can use different modeling vocabularies; coherence uses the same reference articles and tokenizer, and we report vocabulary coverage.
 
-Keep these classical exports unchanged. For human review, store comparison-specific LDA names in `Results/comparison/<modern-run>/classical_labels.csv` and approval/reservation metadata in `classical_labels_identity.json`; see the [comparison ownership rules](../../comparison/README.md#classical-input-ownership). These bind the labels to the original export hashes and the shared reservation without editing the classical manifest. Numerical comparison can run while naming is pending.
+Keep these classical exports unchanged. For human review, store comparison-specific LDA names in `Results/comparison/<modern-run>/classical_labels.csv` and approval/reservation metadata in `classical_labels_identity.json`; see the [comparison ownership rules](../../comparison/README.md#current-results). These bind the labels to the original export hashes and the shared reservation without editing the classical manifest. Numerical comparison can run while naming is pending.
 
 ## Human evaluation
+
+The final report used one reviewer and analyzed the ratings in R ([HumanReviewing.Rmd](../../shared/HumanReviewing.Rmd)). The two-reviewer workflow below was planned but not used for the reported results.
 
 The [reviewer notebooks](../../human-review/README.md) explain how to read articles, enter scores, and save or resume. Both people review the same 100 reserved articles for both models. Model order is randomized within each article, but model names are visible, so the review is not blinded.
 
@@ -123,8 +124,6 @@ and fitting, fixed selected configurations, and singleton strata retained in tra
 Earlier full-corpus development is disclosed; this is not untouched testing.
 Use `verify_notebooks.py --execute robustness` for the saved-result notebook.
 
-Actual PR2 feedback is available and addressed in the separate results notes;
-the formal manuscript response remains for the team. Three labels have explicit
-assisted human approval, with 107 and independent ratings pending. Document AI
-help with coding and developmental interpretation separately from genuine naming
-decisions and independent ratings.
+All 110 labels have explicit assisted human approval. The final report's AI-use
+statement describes how AI tools helped with coding and writing, separately from
+the team's naming decisions and human ratings.

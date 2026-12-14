@@ -1,0 +1,33 @@
+\begin{table}[ht]
+\centering
+\caption{BERTopic outlier rate by publication (N = 7,332). The rate is the share of each outlet's articles that HDBSCAN left unassigned; intervals are Wilson 95\%. Vice and Vice News are combined, and outlets with fewer than 50 articles are pooled as Other.}
+\label{tab:outliers}
+\footnotesize
+\begin{tabular}{lrrl}
+\toprule
+Publication & Articles & Unassigned & Rate, \% [95\% CI] \\
+\midrule
+Economist          &    84 &    21 & 25.0 [17.0, 35.2] \\
+CNN                &   116 &    25 & 21.6 [15.1, 29.9] \\
+Axios              &   360 &    77 & 21.4 [17.5, 25.9] \\
+Wired              &   249 &    53 & 21.3 [16.7, 26.8] \\
+Vice               &   157 &    33 & 21.0 [15.4, 28.1] \\
+The New York Times &   501 &    96 & 19.2 [16.0, 22.8] \\
+Business Insider   &   200 &    38 & 19.0 [14.2, 25.0] \\
+TechCrunch         & 1,214 &   228 & 18.8 [16.7, 21.1] \\
+Reuters            &   854 &   160 & 18.7 [16.3, 21.5] \\
+BuzzFeed News      &    99 &    18 & 18.2 [11.8, 26.9] \\
+The Verge          &   830 &   144 & 17.3 [14.9, 20.1] \\
+Gizmodo            &   215 &    37 & 17.2 [12.8, 22.8] \\
+Vox                &   500 &    85 & 17.0 [14.0, 20.5] \\
+Mashable           &   554 &    93 & 16.8 [13.9, 20.1] \\
+The Hill           &   353 &    59 & 16.7 [13.2, 21.0] \\
+CNBC               &   977 &   148 & 15.1 [13.0, 17.5] \\
+Other (8 pubs.)    &    69 &     8 & 11.6 [6.0, 21.3] \\
+\midrule
+\textbf{All articles} & \textbf{7,332} & \textbf{1,323} & \textbf{18.0 [17.2, 18.9]} \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\raggedright Chi-square test of independence between outlet and outlier status: $\chi^2(16) = 19.65$, $p = 0.24$, Cram\'er's $V = 0.05$.
+\end{table}

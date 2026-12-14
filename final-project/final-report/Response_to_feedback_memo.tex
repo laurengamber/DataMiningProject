@@ -29,7 +29,7 @@ After completing our work, we identified the NAACL 2027  Student Research Worksh
 
 \item \textbf{Table VII still lists fitting times as “TBD.” Report embedding generation, model fitting with cached embeddings, and total runtime separately.} \\
 
-TO DO 
+We replaced the TBD row in the model comparison table (now Table VIII) with separate rows for embedding generation, model fitting with cached embeddings, and total runtime. The table note defines what each row includes, and a new paragraph in the Model Comparison (RQ3) results interprets the times. The Experimental Design describes how runtime was measured, and Supplementary Table S2 gives the hardware. The times come from timings saved with the original runs, so no models were refit.
 
 \item \textbf{Figure 4 is crowded, with overlapping topic labels. Use readable interpretive labels and move the full inventory to supplementary material if necessary.}
 
@@ -37,15 +37,29 @@ After adding a methodology figure, this figure is now Figure 5, and we updated i
 
 \item \textbf{The discussion proposes using average LDA topic shares in future work, although Figure 3 already uses them. Specify which analysis remains unfinished.} 
 
-We rewrote the sentence to name the two analyses that remain unfinished. First, the four pairwise comparisons in Figure 6, and their seed and shared-period checks, use only dominant-topic shares. Repeating them with average topic shares would show whether the Vox--Reuters reversal at seed 7 comes from LDA's weak dominant-topic assignments. Second, BERTopic's outlier rate has not yet been reported by publication. We updated the Limitations section to match.
+We rewrote the future-work paragraph in the Discussion to name the one analysis that remains unfinished: repeating the pairwise comparisons in Figure 6 with average LDA topic shares instead of dominant-topic shares.
+
+The other analysis we had listed as unfinished, BERTopic's outlier rate by publication, is now complete. It is described in the Experimental Design, reported in the new Table VII under Publication Differences (RQ2), and reflected in the abstract, Discussion, and Limitations.
 
 \item \textbf{Provide the configuration, article assignments, topic labels, and theme matching rules needed to reproduce each principal comparison.} 
 
-We added Supplementary Table S1 and a sentence in the Implementation Environment subsection that points to it. The table gives the LDA and BERTopic configurations, the files holding article assignments and topic labels, the Jaccard and overlap-matching rules, the seven principal theme pairs (LDA and BERTopic topic IDs), and how publication shares are computed. The repository final-project README has the same information, with the commands needed to rerun each comparison.
+We added Supplementary Table S1, which the Implementation Environment points to. It gives the configurations, the files holding article assignments and topic labels, the theme matching rules, and how publication shares are computed. The final-project README in the repository adds the commands to rerun each comparison.
 
 \item \textbf{Add a figure summarizing the complete research workflow, from data collection and preprocessing through modeling, evaluation, and interpretation. This will help readers follow the analysis and understand how its components connect.} 
 
-We added Figure 3 at the start of the Methodology section. It shows the workflow from data collection and deduplication through the parallel LDA and BERTopic pipelines to the shared evaluation (coherence, diversity, seed stability, topic overlap, human review, and robustness) and interpretation (labels, outlet comparisons, and RQ1--RQ3).
+We added Figure 3 at the start of the Methodology section. It traces the workflow from data collection through both pipelines, the shared evaluation, and interpretation.
+
+\end{enumerate}
+
+\section*{Additional Revisions}
+
+\begin{enumerate}
+
+\item \textbf{Removed revision notes and progress-report wording.} We removed the revision checklist before the abstract, since this memo answers each item. We also rewrote passages that referred to earlier progress reports, including the Hyperparameter Selection paragraph, the Results introduction, and the caption of Table VI.
+
+\item \textbf{Moved the response to Progress Report 2 feedback on the corpus audit.} Progress Report 2 described a clean 30-article audit whose judgments had not been saved, so we repeated the audit and saved every judgment. The Data section previously explained this correction. It now reports only the new audit's findings, and the explanation appears here instead.
+
+\item \textbf{Added software citations and moved environment details to the supplement.} The new Supplementary Table S2 cites every Python and R package used in the analysis, with versions where they were recorded, the part of the analysis each supports, and the hardware. The Implementation Environment is now a short paragraph that points to it.
 
 \end{enumerate}
 

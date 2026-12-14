@@ -1,9 +1,10 @@
 # Human review
 
+> **Not used for the reported results.** These notebooks support a planned review by two independent reviewers. The final report instead uses one reviewer, who rated 100 articles under both models on the 1–5 scale in [HumanReview_Rubric.tex](../../final-report/tables/HumanReview_Rubric.tex). Those ratings were analyzed in R with an ordinal mixed model in [HumanReviewing.Rmd](../shared/HumanReviewing.Rmd); see [R analyses](../../README.md#r-analyses). The instructions below are kept for anyone who wants to repeat the review with two reviewers and measure their agreement.
+
 All 110 topic labels are approved ([label review](../modern-methods/Results/robustness/2026-11-25/label_review/README.md))
 and the 100-article packet is frozen. Blank working copies for each reviewer are in
 `../modern-methods/Results/comparison/n30_c25_s42/human_review/handoff/reviewer_1/` and `reviewer_2/`.
-Both independent submissions are pending.
 
 Each reviewer has a separate notebook and answer file:
 
